@@ -18,9 +18,11 @@ export const DEFAULT_EDITOR_SETTINGS = {
   fontSize: 14,
   wordWrap: false,
   minimap: false,
+  theme: 'dark',
 };
 
 const VALID_LANGUAGE_IDS = new Set(SUPPORTED_LANGUAGES.map((lang) => lang.id));
+const VALID_THEMES = new Set(['dark', 'light']);
 
 /**
  * Loads and validates editor preferences from localStorage.
@@ -62,7 +64,11 @@ export function loadEditorSettings() {
         ? parsed.minimap
         : DEFAULT_EDITOR_SETTINGS.minimap;
 
-    return { language, fontSize, wordWrap, minimap };
+    const theme = VALID_THEMES.has(parsed.theme)
+      ? parsed.theme
+      : DEFAULT_EDITOR_SETTINGS.theme;
+
+    return { language, fontSize, wordWrap, minimap, theme };
   } catch {
     return { ...DEFAULT_EDITOR_SETTINGS };
   }

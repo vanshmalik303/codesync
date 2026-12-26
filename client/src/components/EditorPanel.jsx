@@ -6,6 +6,7 @@ function EditorPanel({
   workspaceId,
   openFiles,
   activeFile,
+  hasFiles,
   settings,
   currentUser,
   collabStatus,
@@ -13,6 +14,7 @@ function EditorPanel({
   apiError,
   onRetryConnection,
   onDismissError,
+  onRequestNewFile,
   onSelectTab,
   onCloseTab,
   onSyncContent,
@@ -94,10 +96,25 @@ function EditorPanel({
           <h2>Loading workspace...</h2>
           <p>Connecting to CodeSync backend.</p>
         </div>
+      ) : !hasFiles ? (
+        <div className="editor-panel__empty">
+          <h2>This workspace is empty</h2>
+          <p>Create your first file to start coding and collaborating.</p>
+          <button
+            type="button"
+            className="editor-panel__cta-btn"
+            onClick={onRequestNewFile}
+          >
+            + Create First File (Alt+N)
+          </button>
+        </div>
       ) : !activeFile ? (
         <div className="editor-panel__empty">
           <h2>No file open</h2>
-          <p>Select a file from the Explorer sidebar to start editing.</p>
+          <p>
+            Select a file from the Explorer sidebar or press Alt+N to create
+            one.
+          </p>
         </div>
       ) : (
         <div className="editor-panel__body">

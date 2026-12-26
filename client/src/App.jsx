@@ -30,6 +30,7 @@ function App() {
 
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
   const [apiError, setApiError] = useState(null);
+  const [newFileTrigger, setNewFileTrigger] = useState(0);
   const [collabStatus, setCollabStatus] = useState({
     status: 'disconnected',
     synced: false,
@@ -56,6 +57,11 @@ function App() {
     setOpenFileIds(firstFileId ? [firstFileId] : []);
     setActiveFileId(firstFileId);
     window.localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, loadedWorkspace.id);
+
+    // Keep ?workspace=<id> in the URL so the workspace link can be copied and shared.
+    const url = new URL(window.location.href);
+    url.searchParams.set('workspace', loadedWorkspace.id);
+    window.history.replaceState(null, '', url.toString());
   }
 
   async function loadOrCreateWorkspace() {
@@ -63,14 +69,19 @@ function App() {
     setApiError(null);
 
     try {
-      const savedId = window.localStorage.getItem(WORKSPACE_ID_STORAGE_KEY);
+      const urlWorkspaceId = new URLSearchParams(window.location.search).get(
+        'workspace'
+      );
+      const savedId =
+        urlWorkspaceId ||
+        window.localStorage.getItem(WORKSPACE_ID_STORAGE_KEY);
       let loaded = null;
 
       if (savedId) {
         try {
           loaded = await workspaceApi.getWorkspace(savedId);
         } catch (err) {
-          // If the saved workspace no longer exists (404), create a fresh one.
+          // If the saved/URL workspace no longer exists (404), create a fresh one.
           if (err.status !== 404) throw err;
         }
       }
@@ -87,10 +98,15 @@ function App() {
     }
   }
 
-  // Load saved workspace on mount, or create a new one if none exists yet.
+  // Load workspace from URL or localStorage on initial mount.
   useEffect(() => {
     loadOrCreateWorkspace();
   }, []);
+
+  // Sync theme attribute to <html> so CSS variables apply cleanly.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', editorSettings.theme);
+  }, [editorSettings.theme]);
 
   // Derived state: resolve open tab objects and the active file from files + IDs.
   const openFiles = openFileIds
@@ -258,6 +274,50 @@ function App() {
     });
   }
 
+  function handleRequestNewFile() {
+    setActivePanel('explorer');
+    setIsSidebarOpen(true);
+    setNewFileTrigger((prev) => prev + 1);
+  }
+
+  function handleToggleTheme() {
+    handleUpdateSetting(
+      'theme',
+      editorSettings.theme === 'dark' ? 'light' : 'dark'
+    );
+  }
+
+  // Global Alt-based shortcuts avoid conflicting with Monaco's Ctrl/Cmd shortcuts.
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+
+      const tag = event.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (key === 'n') {
+        event.preventDefault();
+        handleRequestNewFile();
+      } else if (key === 'b') {
+        event.preventDefault();
+        handleToggleSidebar();
+      } else if (key === 'w' && activeFileId) {
+        event.preventDefault();
+        handleCloseTab(activeFileId);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeFileId, openFileIds]);
+
   const effectiveSettings = activeFile
     ? { ...editorSettings, language: activeFile.language }
     : editorSettings;
@@ -265,11 +325,14 @@ function App() {
   return (
     <div className={`editor-shell ${isSidebarOpen ? '' : 'is-sidebar-closed'}`}>
       <TopBar
+        workspaceId={workspace?.id}
         workspaceName={workspace?.name}
         collaborators={collaborators}
+        theme={editorSettings.theme}
         isSidebarOpen={isSidebarOpen}
         isLoading={isLoadingWorkspace}
         onToggleSidebar={handleToggleSidebar}
+        onToggleTheme={handleToggleTheme}
         onNewWorkspace={handleNewWorkspace}
       />
       <ActivityBar
@@ -283,6 +346,7 @@ function App() {
         workspaceId={workspace?.id}
         files={files}
         activeFileId={activeFileId}
+        newFileTrigger={newFileTrigger}
         currentUser={currentUser}
         collaborators={collaborators}
         onUpdateUserName={handleUpdateUserName}
@@ -298,6 +362,7 @@ function App() {
         workspaceId={workspace?.id}
         openFiles={openFiles}
         activeFile={activeFile}
+        hasFiles={files.length > 0}
         settings={effectiveSettings}
         currentUser={currentUser}
         collabStatus={collabStatus}
@@ -305,6 +370,7 @@ function App() {
         apiError={apiError}
         onRetryConnection={loadOrCreateWorkspace}
         onDismissError={() => setApiError(null)}
+        onRequestNewFile={handleRequestNewFile}
         onSelectTab={handleSelectFile}
         onCloseTab={handleCloseTab}
         onSyncContent={handleSyncContent}

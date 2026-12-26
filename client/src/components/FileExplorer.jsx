@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const EXTENSION_BADGES = {
   javascript: 'JS',
@@ -11,6 +11,7 @@ const EXTENSION_BADGES = {
 function FileExplorer({
   files,
   activeFileId,
+  newFileTrigger,
   onSelectFile,
   onCreateFile,
   onRenameFile,
@@ -26,6 +27,12 @@ function FileExplorer({
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (newFileTrigger > 0) {
+      startCreate();
+    }
+  }, [newFileTrigger]);
 
   function startCreate() {
     setIsCreating(true);

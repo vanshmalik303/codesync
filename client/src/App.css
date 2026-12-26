@@ -15,6 +15,23 @@
   --accent-green: #4ade80;
 }
 
+[data-theme='light'] {
+  --bg-topbar: #f4f4f5;
+  --bg-activity: #e4e4e7;
+  --bg-sidebar: #f8fafc;
+  --bg-editor: #ffffff;
+  --bg-tab-inactive: #e4e4e7;
+  --bg-statusbar: #0066b8;
+  --bg-hover: #e2e8f0;
+  --bg-active: #dbeafe;
+  --border-color: #cbd5e1;
+  --text-primary: #18181b;
+  --text-muted: #52525b;
+  --text-line-num: #94a3b8;
+  --accent-blue: #0284c7;
+  --accent-green: #16a34a;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -879,4 +896,63 @@ body {
   border-bottom: 1px solid rgba(245, 158, 11, 0.35);
   color: #fcd34d;
   font-size: 0.78rem;
+}
+
+/* Task 23 UI Polish: TopBar actions, empty workspace CTA, tab overflow & responsive */
+.top-bar__action-btn {
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.top-bar__action-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+.top-bar__action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.editor-panel__cta-btn {
+  margin-top: 8px;
+  padding: 8px 14px;
+  background-color: var(--bg-statusbar);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.editor-panel__cta-btn:hover {
+  opacity: 0.9;
+}
+
+.editor-tabs {
+  scrollbar-width: thin;
+}
+
+.editor-tab__btn {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 768px) {
+  .top-bar__presence-count,
+  .top-bar__new-ws-btn {
+    display: none;
+  }
+
+  .top-bar__action-btn {
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
 }

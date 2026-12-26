@@ -182,7 +182,7 @@ function CodeEditor({
       key={`${workspaceId}:${fileId}`}
       height="100%"
       width="100%"
-      theme="vs-dark"
+      theme={settings.theme === 'light' ? 'vs' : 'vs-dark'}
       path={fileId}
       language={settings.language}
       onMount={handleEditorMount}

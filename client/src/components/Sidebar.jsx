@@ -11,6 +11,7 @@ function Sidebar({
   workspaceId,
   files,
   activeFileId,
+  newFileTrigger,
   currentUser,
   collaborators,
   onUpdateUserName,
@@ -36,6 +37,7 @@ function Sidebar({
         <FileExplorer
           files={files}
           activeFileId={activeFileId}
+          newFileTrigger={newFileTrigger}
           onSelectFile={onSelectFile}
           onCreateFile={onCreateFile}
           onRenameFile={onRenameFile}
