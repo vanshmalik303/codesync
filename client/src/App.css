@@ -1,33 +1,331 @@
+:root {
+  --bg-topbar: #18181b;
+  --bg-activity: #18181b;
+  --bg-sidebar: #1e1e24;
+  --bg-editor: #141418;
+  --bg-tab-inactive: #1b1b20;
+  --bg-statusbar: #007acc;
+  --bg-hover: #2a2a32;
+  --bg-active: #2e3440;
+  --border-color: #2b2b35;
+  --text-primary: #e4e4e7;
+  --text-muted: #9ca3af;
+  --text-line-num: #52525b;
+  --accent-blue: #38bdf8;
+  --accent-green: #4ade80;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #0f172a;
-  color: #f8fafc;
-  min-height: 100vh;
+html,
+body,
+#root {
+  height: 100%;
 }
 
-.app {
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-editor);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+/* Outer VS Code-inspired Grid Shell */
+.editor-shell {
+  position: relative;
+  display: grid;
+  height: 100vh;
+  grid-template-rows: 40px 1fr 24px;
+  grid-template-columns: 48px 240px 1fr;
+  grid-template-areas:
+    'topbar topbar topbar'
+    'activity sidebar editor'
+    'statusbar statusbar statusbar';
+}
+
+.editor-shell.is-sidebar-closed {
+  grid-template-columns: 48px 1fr;
+  grid-template-areas:
+    'topbar topbar'
+    'activity editor'
+    'statusbar statusbar';
+}
+
+/* TopBar */
+.top-bar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background-color: var(--bg-topbar);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.85rem;
+}
+
+.top-bar__left,
+.top-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-bar__menu-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.top-bar__menu-btn:hover {
+  background-color: var(--bg-hover);
+}
+
+.top-bar__brand {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.top-bar__workspace {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.top-bar__badge {
+  font-size: 0.75rem;
+  color: var(--accent-blue);
+  border: 1px solid var(--border-color);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* ActivityBar */
+.activity-bar {
+  grid-area: activity;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding-top: 8px;
+  gap: 4px;
+  background-color: var(--bg-activity);
+  border-right: 1px solid var(--border-color);
+}
+
+.activity-bar__btn {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  gap: 0.75rem;
-  padding: 2rem;
-  text-align: center;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  cursor: pointer;
 }
 
-.app h1 {
-  font-size: 2.25rem;
-  letter-spacing: -0.02em;
+.activity-bar__btn:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
 }
 
-.app p {
-  color: #94a3b8;
-  font-size: 1rem;
+.activity-bar__btn.is-active {
+  color: var(--text-primary);
+  border-left-color: var(--accent-blue);
+}
+
+/* Sidebar */
+.sidebar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+  overflow-y: auto;
+  font-size: 0.85rem;
+}
+
+.sidebar__header {
+  padding: 10px 14px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.sidebar__folder {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sidebar__list {
+  list-style: none;
+}
+
+.sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.sidebar__item:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sidebar__item.is-active {
+  background-color: var(--bg-active);
+  color: var(--text-primary);
+}
+
+.sidebar__file-icon {
+  font-size: 0.8rem;
+}
+
+.sidebar__placeholder {
+  padding: 12px 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.sidebar__hint {
+  margin-top: 6px;
+  font-size: 0.78rem;
+}
+
+/* EditorPanel */
+.editor-panel {
+  grid-area: editor;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-editor);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.editor-panel__tabs {
+  display: flex;
+  background-color: var(--bg-tab-inactive);
+  border-bottom: 1px solid var(--border-color);
+  overflow-x: auto;
+}
+
+.editor-panel__tab {
+  padding: 8px 16px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.editor-panel__tab.is-active {
+  background-color: var(--bg-editor);
+  color: var(--text-primary);
+  border-top: 2px solid var(--accent-blue);
+}
+
+.editor-panel__body {
+  flex: 1;
+  padding: 16px;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+.editor-panel__notice {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.82rem;
+}
+
+.editor-panel__code {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editor-panel__line {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  line-height: 1.5;
+}
+
+.editor-panel__line-num {
+  width: 24px;
+  text-align: right;
+  color: var(--text-line-num);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.editor-panel__line-text {
+  white-space: pre;
+}
+
+/* StatusBar */
+.status-bar {
+  grid-area: statusbar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background-color: var(--bg-statusbar);
+  color: #ffffff;
+  font-size: 0.75rem;
+}
+
+.status-bar__left,
+.status-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.status-bar__status {
+  color: #dcfce7;
+}
+
+/* Responsive behavior for tablets & phones */
+@media (max-width: 768px) {
+  .editor-shell {
+    grid-template-columns: 44px 1fr;
+    grid-template-areas:
+      'topbar topbar'
+      'activity editor'
+      'statusbar statusbar';
+  }
+
+  /* Overlay the sidebar on small screens so the editor keeps full width */
+  .sidebar {
+    position: absolute;
+    top: 40px;
+    bottom: 24px;
+    left: 44px;
+    width: 220px;
+    z-index: 20;
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.45);
+  }
+
+  .top-bar__workspace,
+  .status-bar__right span:nth-child(2) {
+    display: none;
+  }
 }
