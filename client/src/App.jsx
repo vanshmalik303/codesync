@@ -9,6 +9,7 @@ import {
   loadEditorSettings,
   saveEditorSettings,
 } from './config/editorConfig.js';
+import { INITIAL_FILES } from './data/initialFiles.js';
 import './App.css';
 
 const INITIAL_CODE = `// Welcome to CodeSync
@@ -22,6 +23,7 @@ console.log(greet('Developer'));
 function App() {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [files] = useState(INITIAL_FILES);
   const [code, setCode] = useState(INITIAL_CODE);
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
@@ -73,6 +75,7 @@ function App() {
       <Sidebar
         activePanel={activePanel}
         isOpen={isSidebarOpen}
+        files={files}
         settings={editorSettings}
         onUpdateSetting={handleUpdateSetting}
         onResetSettings={handleResetSettings}

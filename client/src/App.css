@@ -195,6 +195,47 @@ body {
   font-size: 0.8rem;
 }
 
+.file-explorer__empty {
+  padding: 12px 14px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.file-explorer__badge {
+  display: inline-block;
+  min-width: 32px;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background-color: var(--bg-hover);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.file-explorer__badge--javascript {
+  color: #facc15;
+}
+
+.file-explorer__badge--python {
+  color: #38bdf8;
+}
+
+.file-explorer__badge--html {
+  color: #fb923c;
+}
+
+.file-explorer__badge--css {
+  color: #60a5fa;
+}
+
+.file-explorer__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sidebar__placeholder {
   padding: 12px 14px;
   color: var(--text-muted);

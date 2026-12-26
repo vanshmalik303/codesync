@@ -1,16 +1,17 @@
+import FileExplorer from './FileExplorer.jsx';
 import {
   FONT_SIZE_RANGE,
   SUPPORTED_LANGUAGES,
 } from '../config/editorConfig.js';
 
-const PLACEHOLDER_FILES = [
-  { name: 'App.jsx', type: 'file', active: true },
-  { name: 'main.jsx', type: 'file', active: false },
-  { name: 'App.css', type: 'file', active: false },
-  { name: 'README.md', type: 'file', active: false },
-];
-
-function Sidebar({ activePanel, isOpen, settings, onUpdateSetting, onResetSettings }) {
+function Sidebar({
+  activePanel,
+  isOpen,
+  files,
+  settings,
+  onUpdateSetting,
+  onResetSettings,
+}) {
   if (!isOpen) {
     return null;
   }
@@ -21,22 +22,7 @@ function Sidebar({ activePanel, isOpen, settings, onUpdateSetting, onResetSettin
         <span>{activePanel.toUpperCase()}</span>
       </div>
 
-      {activePanel === 'explorer' && (
-        <div className="sidebar__section">
-          <div className="sidebar__folder">▾ CODESYNC-DEMO</div>
-          <ul className="sidebar__list">
-            {PLACEHOLDER_FILES.map((file) => (
-              <li
-                key={file.name}
-                className={`sidebar__item ${file.active ? 'is-active' : ''}`}
-              >
-                <span className="sidebar__file-icon">📄</span>
-                <span>{file.name}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {activePanel === 'explorer' && <FileExplorer files={files} />}
 
       {activePanel === 'settings' && (
         <div className="sidebar__settings">
