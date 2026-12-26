@@ -1,5 +1,5 @@
 import FileExplorer from './FileExplorer.jsx';
-import WebSocketTestPanel from './WebSocketTestPanel.jsx';
+import CollaboratorsPanel from './CollaboratorsPanel.jsx';
 import {
   FONT_SIZE_RANGE,
   SUPPORTED_LANGUAGES,
@@ -11,6 +11,9 @@ function Sidebar({
   workspaceId,
   files,
   activeFileId,
+  currentUser,
+  collaborators,
+  onUpdateUserName,
   onSelectFile,
   onCreateFile,
   onRenameFile,
@@ -126,7 +129,12 @@ function Sidebar({
       )}
 
       {activePanel === 'collaborators' && (
-        <WebSocketTestPanel workspaceId={workspaceId} />
+        <CollaboratorsPanel
+          workspaceId={workspaceId}
+          currentUser={currentUser}
+          collaborators={collaborators}
+          onUpdateUserName={onUpdateUserName}
+        />
       )}
 
       {activePanel !== 'explorer' &&

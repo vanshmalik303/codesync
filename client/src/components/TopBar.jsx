@@ -1,5 +1,6 @@
 function TopBar({
   workspaceName,
+  collaborators,
   isSidebarOpen,
   isLoading,
   onToggleSidebar,
@@ -24,6 +25,27 @@ function TopBar({
       </div>
 
       <div className="top-bar__right">
+        {collaborators.length > 0 && (
+          <div
+            className="top-bar__presence"
+            title={collaborators.map((c) => c.name).join(', ')}
+          >
+            <div className="top-bar__dots">
+              {collaborators.slice(0, 5).map((user) => (
+                <span
+                  key={user.clientId}
+                  className="top-bar__dot"
+                  style={{ backgroundColor: user.color }}
+                  title={user.isLocal ? `${user.name} (You)` : user.name}
+                />
+              ))}
+            </div>
+            <span className="top-bar__presence-count">
+              {collaborators.length} online
+            </span>
+          </div>
+        )}
+
         <button
           type="button"
           className="top-bar__new-ws-btn"

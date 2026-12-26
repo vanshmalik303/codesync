@@ -13,6 +13,7 @@ import {
   detectLanguageFromFilename,
   validateFileName,
 } from './utils/fileHelpers.js';
+import { loadTempUser, saveTempUser } from './utils/userIdentity.js';
 import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
 
@@ -33,6 +34,8 @@ function App() {
     status: 'disconnected',
     synced: false,
   });
+  const [currentUser, setCurrentUser] = useState(() => loadTempUser());
+  const [collaborators, setCollaborators] = useState([]);
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
   const [editorSettings, setEditorSettings] = useState(() =>
@@ -257,6 +260,14 @@ function App() {
     setEditorSettings({ ...DEFAULT_EDITOR_SETTINGS });
   }
 
+  function handleUpdateUserName(newName) {
+    setCurrentUser((prev) => {
+      const next = { ...prev, name: newName };
+      saveTempUser(next);
+      return next;
+    });
+  }
+
   const effectiveSettings = activeFile
     ? { ...editorSettings, language: activeFile.language }
     : editorSettings;
@@ -265,6 +276,7 @@ function App() {
     <div className={`editor-shell ${isSidebarOpen ? '' : 'is-sidebar-closed'}`}>
       <TopBar
         workspaceName={workspace?.name}
+        collaborators={collaborators}
         isSidebarOpen={isSidebarOpen}
         isLoading={isLoadingWorkspace}
         onToggleSidebar={handleToggleSidebar}
@@ -281,6 +293,9 @@ function App() {
         workspaceId={workspace?.id}
         files={files}
         activeFileId={activeFileId}
+        currentUser={currentUser}
+        collaborators={collaborators}
+        onUpdateUserName={handleUpdateUserName}
         onSelectFile={handleSelectFile}
         onCreateFile={handleCreateFile}
         onRenameFile={handleRenameFile}
@@ -294,6 +309,7 @@ function App() {
         openFiles={openFiles}
         activeFile={activeFile}
         settings={effectiveSettings}
+        currentUser={currentUser}
         isLoading={isLoadingWorkspace}
         apiError={apiError}
         onDismissError={() => setApiError(null)}
@@ -301,12 +317,14 @@ function App() {
         onCloseTab={handleCloseTab}
         onSyncContent={handleSyncContent}
         onCollabStatusChange={setCollabStatus}
+        onCollaboratorsChange={setCollaborators}
         onUpdateSetting={handleUpdateSetting}
       />
       <StatusBar
         activeFile={activeFile}
         settings={effectiveSettings}
         collabStatus={collabStatus}
+        collaboratorCount={collaborators.length}
       />
     </div>
   );

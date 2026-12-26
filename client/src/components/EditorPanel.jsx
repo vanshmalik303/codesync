@@ -7,6 +7,7 @@ function EditorPanel({
   openFiles,
   activeFile,
   settings,
+  currentUser,
   isLoading,
   apiError,
   onDismissError,
@@ -14,6 +15,7 @@ function EditorPanel({
   onCloseTab,
   onSyncContent,
   onCollabStatusChange,
+  onCollaboratorsChange,
   onUpdateSetting,
 }) {
   return (
@@ -81,8 +83,10 @@ function EditorPanel({
             fileId={activeFile.id}
             initialContent={activeFile.content}
             settings={{ ...settings, language: activeFile.language }}
+            currentUser={currentUser}
             onSyncContent={onSyncContent}
             onCollabStatusChange={onCollabStatusChange}
+            onCollaboratorsChange={onCollaboratorsChange}
           />
         </div>
       )}

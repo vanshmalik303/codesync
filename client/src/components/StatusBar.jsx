@@ -1,6 +1,6 @@
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
-function StatusBar({ activeFile, settings, collabStatus }) {
+function StatusBar({ activeFile, settings, collabStatus, collaboratorCount }) {
   const activeLanguageId = activeFile ? activeFile.language : settings.language;
   const activeLang = SUPPORTED_LANGUAGES.find(
     (lang) => lang.id === activeLanguageId
@@ -22,6 +22,7 @@ function StatusBar({ activeFile, settings, collabStatus }) {
       <div className="status-bar__left">
         <span className="status-bar__status">{statusLabel}</span>
         <span>{activeFile ? activeFile.name : 'No file'}</span>
+        {activeFile && <span>{collaboratorCount} online</span>}
       </div>
 
       <div className="status-bar__right">
