@@ -1,16 +1,26 @@
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
-function StatusBar({ activeFile, settings }) {
+function StatusBar({ activeFile, settings, collabStatus }) {
   const activeLanguageId = activeFile ? activeFile.language : settings.language;
   const activeLang = SUPPORTED_LANGUAGES.find(
     (lang) => lang.id === activeLanguageId
   );
   const displayLanguage = activeLang ? activeLang.label : activeLanguageId;
 
+  const statusLabel = !activeFile
+    ? '● Idle'
+    : collabStatus.synced
+      ? '● Synced'
+      : collabStatus.status === 'connected'
+        ? '● Connected (syncing)'
+        : collabStatus.status === 'connecting'
+          ? '● Connecting...'
+          : '● Offline';
+
   return (
     <footer className="status-bar">
       <div className="status-bar__left">
-        <span className="status-bar__status">● Local Editor</span>
+        <span className="status-bar__status">{statusLabel}</span>
         <span>{activeFile ? activeFile.name : 'No file'}</span>
       </div>
 

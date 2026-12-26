@@ -3,6 +3,7 @@ import EditorTabs from './EditorTabs.jsx';
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
 function EditorPanel({
+  workspaceId,
   openFiles,
   activeFile,
   settings,
@@ -12,6 +13,7 @@ function EditorPanel({
   onSelectTab,
   onCloseTab,
   onSyncContent,
+  onCollabStatusChange,
   onUpdateSetting,
 }) {
   return (
@@ -75,10 +77,12 @@ function EditorPanel({
       ) : (
         <div className="editor-panel__body">
           <CodeEditor
+            workspaceId={workspaceId}
             fileId={activeFile.id}
             initialContent={activeFile.content}
             settings={{ ...settings, language: activeFile.language }}
             onSyncContent={onSyncContent}
+            onCollabStatusChange={onCollabStatusChange}
           />
         </div>
       )}

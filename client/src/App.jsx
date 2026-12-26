@@ -29,6 +29,10 @@ function App() {
 
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
   const [apiError, setApiError] = useState(null);
+  const [collabStatus, setCollabStatus] = useState({
+    status: 'disconnected',
+    synced: false,
+  });
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
   const [editorSettings, setEditorSettings] = useState(() =>
@@ -286,6 +290,7 @@ function App() {
         onResetSettings={handleResetSettings}
       />
       <EditorPanel
+        workspaceId={workspace?.id}
         openFiles={openFiles}
         activeFile={activeFile}
         settings={effectiveSettings}
@@ -295,9 +300,14 @@ function App() {
         onSelectTab={handleSelectFile}
         onCloseTab={handleCloseTab}
         onSyncContent={handleSyncContent}
+        onCollabStatusChange={setCollabStatus}
         onUpdateSetting={handleUpdateSetting}
       />
-      <StatusBar activeFile={activeFile} settings={effectiveSettings} />
+      <StatusBar
+        activeFile={activeFile}
+        settings={effectiveSettings}
+        collabStatus={collabStatus}
+      />
     </div>
   );
 }

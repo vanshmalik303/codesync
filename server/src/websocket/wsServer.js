@@ -126,11 +126,10 @@ function handleMessage(ws, rawData) {
 }
 
 /**
- * Attaches a WebSocket server to the existing Node HTTP server.
- * Both Express REST routes and WebSocket upgrades share the same port.
+ * Creates a WebSocketServer in noServer mode for the Task 14-15 raw ws learning panel.
  */
-export function attachWebSocketServer(httpServer) {
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+export function createRawWebSocketServer() {
+  const wss = new WebSocketServer({ noServer: true });
 
   wss.on('connection', (ws) => {
     console.log(`[WS] Client connected (total sockets: ${wss.clients.size})`);

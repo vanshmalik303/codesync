@@ -3,7 +3,8 @@ import express from 'express';
 import cors from 'cors';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
-import { attachWebSocketServer } from './websocket/wsServer.js';
+import { createRawWebSocketServer } from './websocket/wsServer.js';
+import { createYjsWebSocketServer } from './websocket/yjsServer.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -34,11 +35,32 @@ app.use('/api/workspaces', workspaceRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// Create a shared HTTP server so Express and WebSockets share the same port.
+// Create a shared HTTP server for Express REST + WebSocket upgrades.
 const httpServer = http.createServer(app);
-attachWebSocketServer(httpServer);
+const rawWss = createRawWebSocketServer();
+const yjsWss = createYjsWebSocketServer();
+
+httpServer.on('upgrade', (request, socket, head) => {
+  const pathname = (request.url || '/').split('?')[0];
+
+  if (pathname === '/ws') {
+    rawWss.handleUpgrade(request, socket, head, (ws) => {
+      rawWss.emit('connection', ws, request);
+    });
+    return;
+  }
+
+  if (pathname.startsWith('/yjs')) {
+    yjsWss.handleUpgrade(request, socket, head, (ws) => {
+      yjsWss.emit('connection', ws, request);
+    });
+    return;
+  }
+
+  socket.destroy();
+});
 
 httpServer.listen(PORT, () => {
   console.log(`CodeSync server listening on http://localhost:${PORT}`);
-  console.log(`WebSocket endpoint ready at ws://localhost:${PORT}/ws`);
+  console.log(`Yjs collaboration WebSocket ready at ws://localhost:${PORT}/yjs`);
 });
