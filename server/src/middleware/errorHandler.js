@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 export class AppError extends Error {
   constructor(message, statusCode = 500) {
     super(message);
@@ -18,6 +20,39 @@ export function errorHandler(err, req, res, next) {
       error: {
         message: 'Invalid JSON request body.',
         statusCode: 400,
+      },
+    });
+  }
+
+  // Translate Prisma database errors into clean HTTP responses.
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === 'P2002') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          message: 'A file with that name already exists in this workspace.',
+          statusCode: 400,
+        },
+      });
+    }
+    if (err.code === 'P2025') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          message: 'Requested record was not found.',
+          statusCode: 404,
+        },
+      });
+    }
+  }
+
+  if (err instanceof Prisma.PrismaClientInitializationError) {
+    console.error(err);
+    return res.status(503).json({
+      success: false,
+      error: {
+        message: 'Database connection unavailable.',
+        statusCode: 503,
       },
     });
   }

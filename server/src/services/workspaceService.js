@@ -1,9 +1,5 @@
-import crypto from 'node:crypto';
+import prisma from '../lib/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-
-// Temporary in-memory store: Map<workspaceId, workspaceObject>.
-// All data resets when the server restarts (until PostgreSQL + Prisma are added).
-const workspaces = new Map();
 
 const EXTENSION_TO_LANGUAGE = {
   js: 'javascript',
@@ -40,18 +36,20 @@ function validateFileNameOrThrow(rawName) {
   return trimmed;
 }
 
-function getWorkspaceOrThrow(workspaceId) {
+async function ensureWorkspaceExists(workspaceId) {
   if (typeof workspaceId !== 'string' || !workspaceId.trim()) {
     throw new AppError('Workspace ID is required.', 400);
   }
-  const workspace = workspaces.get(workspaceId);
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { id: true },
+  });
   if (!workspace) {
     throw new AppError(`Workspace "${workspaceId}" not found.`, 404);
   }
-  return workspace;
 }
 
-export function createWorkspace(rawBody) {
+export async function createWorkspace(rawBody) {
   const body = ensurePlainObject(rawBody);
   const { name } = body;
 
@@ -59,39 +57,55 @@ export function createWorkspace(rawBody) {
     throw new AppError('Workspace name must be a string.', 400);
   }
 
-  const trimmedName =
-    name === undefined ? 'Untitled Workspace' : name.trim();
-
+  const trimmedName = name === undefined ? 'Untitled Workspace' : name.trim();
   if (!trimmedName) {
     throw new AppError('Workspace name cannot be empty.', 400);
   }
 
-  const now = new Date().toISOString();
-  const workspace = {
-    id: `ws-${crypto.randomUUID()}`,
-    name: trimmedName,
-    files: [
-      {
-        id: `file-${crypto.randomUUID()}`,
-        name: 'index.js',
-        language: 'javascript',
-        content: '// Welcome to CodeSync\nconsole.log("Hello, CodeSync!");\n',
-        updatedAt: now,
+  return prisma.workspace.create({
+    data: {
+      name: trimmedName,
+      files: {
+        create: [
+          {
+            name: 'index.js',
+            language: 'javascript',
+            content: '// Welcome to CodeSync\nconsole.log("Hello, CodeSync!");\n',
+          },
+        ],
       },
-    ],
-    createdAt: now,
-  };
+    },
+    include: {
+      files: {
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+  });
+}
 
-  workspaces.set(workspace.id, workspace);
+export async function getWorkspaceById(workspaceId) {
+  if (typeof workspaceId !== 'string' || !workspaceId.trim()) {
+    throw new AppError('Workspace ID is required.', 400);
+  }
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    include: {
+      files: {
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+  });
+
+  if (!workspace) {
+    throw new AppError(`Workspace "${workspaceId}" not found.`, 404);
+  }
+
   return workspace;
 }
 
-export function getWorkspaceById(workspaceId) {
-  return getWorkspaceOrThrow(workspaceId);
-}
-
-export function createFile(workspaceId, rawBody) {
-  const workspace = getWorkspaceOrThrow(workspaceId);
+export async function createFile(workspaceId, rawBody) {
+  await ensureWorkspaceExists(workspaceId);
   const body = ensurePlainObject(rawBody);
   const { name, language, content } = body;
 
@@ -108,39 +122,47 @@ export function createFile(workspaceId, rawBody) {
     throw new AppError('File content must be a string.', 400);
   }
 
-  const duplicate = workspace.files.some(
-    (file) => file.name.toLowerCase() === normalizedName.toLowerCase()
-  );
+  const existingDuplicate = await prisma.file.findFirst({
+    where: {
+      workspaceId,
+      name: {
+        equals: normalizedName,
+        mode: 'insensitive',
+      },
+    },
+    select: { id: true },
+  });
 
-  if (duplicate) {
+  if (existingDuplicate) {
     throw new AppError(
       `A file named "${normalizedName}" already exists in this workspace.`,
       400
     );
   }
 
-  const newFile = {
-    id: `file-${crypto.randomUUID()}`,
-    name: normalizedName,
-    language:
-      language !== undefined
-        ? language.trim()
-        : detectLanguage(normalizedName),
-    content: content !== undefined ? content : '',
-    updatedAt: new Date().toISOString(),
-  };
-
-  workspace.files.push(newFile);
-  return newFile;
+  return prisma.file.create({
+    data: {
+      workspaceId,
+      name: normalizedName,
+      language:
+        language !== undefined
+          ? language.trim()
+          : detectLanguage(normalizedName),
+      content: content !== undefined ? content : '',
+    },
+  });
 }
 
-export function updateFile(workspaceId, fileId, rawBody) {
-  const workspace = getWorkspaceOrThrow(workspaceId);
+export async function updateFile(workspaceId, fileId, rawBody) {
+  await ensureWorkspaceExists(workspaceId);
   const updates = ensurePlainObject(rawBody);
 
-  // Scoped lookup ensures the file belongs to this specific workspace.
-  const fileIndex = workspace.files.findIndex((file) => file.id === fileId);
-  if (fileIndex === -1) {
+  // Scoped lookup guarantees the file belongs to this specific workspace.
+  const existing = await prisma.file.findFirst({
+    where: { id: fileId, workspaceId },
+  });
+
+  if (!existing) {
     throw new AppError(
       `File "${fileId}" not found in workspace "${workspaceId}".`,
       404
@@ -159,16 +181,21 @@ export function updateFile(workspaceId, fileId, rawBody) {
     );
   }
 
-  const existing = workspace.files[fileIndex];
   let nextName = existing.name;
 
   if (updates.name !== undefined) {
     const trimmedName = validateFileNameOrThrow(updates.name);
-    const duplicate = workspace.files.some(
-      (file) =>
-        file.id !== fileId &&
-        file.name.toLowerCase() === trimmedName.toLowerCase()
-    );
+    const duplicate = await prisma.file.findFirst({
+      where: {
+        workspaceId,
+        id: { not: fileId },
+        name: {
+          equals: trimmedName,
+          mode: 'insensitive',
+        },
+      },
+      select: { id: true },
+    });
 
     if (duplicate) {
       throw new AppError(
@@ -201,30 +228,35 @@ export function updateFile(workspaceId, fileId, rawBody) {
         ? detectLanguage(nextName)
         : existing.language;
 
-  const updatedFile = {
-    ...existing,
-    name: nextName,
-    language: nextLanguage,
-    content: nextContent,
-    updatedAt: new Date().toISOString(),
-  };
-
-  workspace.files[fileIndex] = updatedFile;
-  return updatedFile;
+  return prisma.file.update({
+    where: { id: fileId },
+    data: {
+      name: nextName,
+      language: nextLanguage,
+      content: nextContent,
+    },
+  });
 }
 
-export function deleteFile(workspaceId, fileId) {
-  const workspace = getWorkspaceOrThrow(workspaceId);
+export async function deleteFile(workspaceId, fileId) {
+  await ensureWorkspaceExists(workspaceId);
 
-  // Scoped lookup ensures a file from another workspace cannot be deleted here.
-  const fileIndex = workspace.files.findIndex((file) => file.id === fileId);
-  if (fileIndex === -1) {
+  // Scoped lookup guarantees a file from another workspace cannot be deleted here.
+  const existing = await prisma.file.findFirst({
+    where: { id: fileId, workspaceId },
+    select: { id: true },
+  });
+
+  if (!existing) {
     throw new AppError(
       `File "${fileId}" not found in workspace "${workspaceId}".`,
       404
     );
   }
 
-  workspace.files.splice(fileIndex, 1);
+  await prisma.file.delete({
+    where: { id: fileId },
+  });
+
   return { deletedId: fileId };
 }
