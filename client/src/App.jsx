@@ -58,49 +58,38 @@ function App() {
     window.localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, loadedWorkspace.id);
   }
 
-  // Load saved workspace on mount, or create a new one if none exists yet.
-  useEffect(() => {
-    let ignore = false;
+  async function loadOrCreateWorkspace() {
+    setIsLoadingWorkspace(true);
+    setApiError(null);
 
-    async function initWorkspace() {
-      setIsLoadingWorkspace(true);
-      setApiError(null);
+    try {
+      const savedId = window.localStorage.getItem(WORKSPACE_ID_STORAGE_KEY);
+      let loaded = null;
 
-      try {
-        const savedId = window.localStorage.getItem(WORKSPACE_ID_STORAGE_KEY);
-        let loaded = null;
-
-        if (savedId) {
-          try {
-            loaded = await workspaceApi.getWorkspace(savedId);
-          } catch (err) {
-            // If the saved workspace no longer exists (404), create a fresh one.
-            if (err.status !== 404) throw err;
-          }
-        }
-
-        if (!loaded) {
-          loaded = await workspaceApi.createWorkspace('CodeSync Workspace');
-        }
-
-        if (!ignore) {
-          applyLoadedWorkspace(loaded);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setApiError(err.message);
-        }
-      } finally {
-        if (!ignore) {
-          setIsLoadingWorkspace(false);
+      if (savedId) {
+        try {
+          loaded = await workspaceApi.getWorkspace(savedId);
+        } catch (err) {
+          // If the saved workspace no longer exists (404), create a fresh one.
+          if (err.status !== 404) throw err;
         }
       }
-    }
 
-    initWorkspace();
-    return () => {
-      ignore = true;
-    };
+      if (!loaded) {
+        loaded = await workspaceApi.createWorkspace('CodeSync Workspace');
+      }
+
+      applyLoadedWorkspace(loaded);
+    } catch (err) {
+      setApiError(err.message);
+    } finally {
+      setIsLoadingWorkspace(false);
+    }
+  }
+
+  // Load saved workspace on mount, or create a new one if none exists yet.
+  useEffect(() => {
+    loadOrCreateWorkspace();
   }, []);
 
   // Derived state: resolve open tab objects and the active file from files + IDs.
@@ -123,6 +112,7 @@ function App() {
   }
 
   async function handleNewWorkspace() {
+    if (isLoadingWorkspace) return;
     setIsLoadingWorkspace(true);
     setApiError(null);
     try {
@@ -310,8 +300,10 @@ function App() {
         activeFile={activeFile}
         settings={effectiveSettings}
         currentUser={currentUser}
+        collabStatus={collabStatus}
         isLoading={isLoadingWorkspace}
         apiError={apiError}
+        onRetryConnection={loadOrCreateWorkspace}
         onDismissError={() => setApiError(null)}
         onSelectTab={handleSelectFile}
         onCloseTab={handleCloseTab}

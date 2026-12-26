@@ -12,10 +12,10 @@ function StatusBar({ activeFile, settings, collabStatus, collaboratorCount }) {
     : collabStatus.synced
       ? '● Synced'
       : collabStatus.status === 'connected'
-        ? '● Connected (syncing)'
+        ? '● Connected (syncing...)'
         : collabStatus.status === 'connecting'
           ? '● Connecting...'
-          : '● Offline';
+          : '● Disconnected — Reconnecting...';
 
   return (
     <footer className="status-bar">

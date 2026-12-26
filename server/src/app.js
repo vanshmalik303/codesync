@@ -3,16 +3,38 @@ import cors from 'cors';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
+function parseAllowedOrigins() {
+  const raw = process.env.CLIENT_URL || 'http://localhost:5173';
+  return raw
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
 /**
  * Builds and configures the Express application without binding to a port,
  * allowing both index.js and Supertest integration tests to share the exact same app.
  */
 export function createApp() {
   const app = express();
-  const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+  const allowedOrigins = parseAllowedOrigins();
 
-  app.use(cors({ origin: CLIENT_URL }));
-  app.use(express.json());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Allow non-browser tools (e.g. curl, server-to-server) with no Origin header,
+        // or browser requests from explicitly configured origins.
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`Origin "${origin}" is not allowed by CORS.`));
+      },
+    })
+  );
+
+  // Enforce a basic JSON body size limit to guard against oversized payloads.
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', (req, res) => {
     res.status(200).json({

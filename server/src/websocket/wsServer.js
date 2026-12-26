@@ -129,7 +129,10 @@ function handleMessage(ws, rawData) {
  * Creates a WebSocketServer in noServer mode for the Task 14-15 raw ws learning panel.
  */
 export function createRawWebSocketServer() {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 64 * 1024, // 64 KB cap per test message
+  });
 
   wss.on('connection', (ws) => {
     console.log(`[WS] Client connected (total sockets: ${wss.clients.size})`);

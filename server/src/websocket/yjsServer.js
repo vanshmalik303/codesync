@@ -250,7 +250,10 @@ async function handleYjsConnection(ws, roomName) {
  * Creates a WebSocketServer in noServer mode for Yjs document synchronization.
  */
 export function createYjsWebSocketServer() {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 1024 * 1024, // 1 MB cap per WebSocket frame
+  });
 
   wss.on('connection', (ws, req) => {
     const urlPath = req.url || '/';

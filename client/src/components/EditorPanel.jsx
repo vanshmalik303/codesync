@@ -8,8 +8,10 @@ function EditorPanel({
   activeFile,
   settings,
   currentUser,
+  collabStatus,
   isLoading,
   apiError,
+  onRetryConnection,
   onDismissError,
   onSelectTab,
   onCloseTab,
@@ -18,19 +20,40 @@ function EditorPanel({
   onCollaboratorsChange,
   onUpdateSetting,
 }) {
+  const showCollabWarning =
+    activeFile && !isLoading && collabStatus?.status === 'disconnected';
+
   return (
     <section className="editor-panel" aria-label="Editor">
       {apiError && (
         <div className="editor-panel__error-banner" role="alert">
           <span>{apiError}</span>
-          <button
-            type="button"
-            className="editor-panel__error-close"
-            onClick={onDismissError}
-            aria-label="Dismiss error"
-          >
-            ×
-          </button>
+          <div className="editor-panel__banner-actions">
+            {!workspaceId && (
+              <button
+                type="button"
+                className="editor-panel__retry-btn"
+                onClick={onRetryConnection}
+                disabled={isLoading}
+              >
+                Retry
+              </button>
+            )}
+            <button
+              type="button"
+              className="editor-panel__error-close"
+              onClick={onDismissError}
+              aria-label="Dismiss error"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showCollabWarning && (
+        <div className="editor-panel__warning-banner" role="status">
+          Collaboration disconnected — reconnecting automatically. Edits will sync once reconnected.
         </div>
       )}
 

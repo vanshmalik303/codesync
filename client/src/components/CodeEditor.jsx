@@ -7,27 +7,50 @@ import { MonacoBinding } from 'y-monaco';
 const YJS_WS_URL =
   import.meta.env.VITE_YJS_WS_URL || 'ws://localhost:5001/yjs';
 
+const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{3,8}$/;
+const RGBA_COLOR_REGEX = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
+
 function escapeCssContent(text) {
-  return String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return String(text)
+    .replace(/[\r\n\u0000-\u001F]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .slice(0, 32);
+}
+
+function sanitizeColor(value, fallback) {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  if (HEX_COLOR_REGEX.test(trimmed) || RGBA_COLOR_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+  return fallback;
 }
 
 function buildRemoteCursorCss(collaborators) {
   return collaborators
     .filter((user) => !user.isLocal)
-    .map(
-      (user) => `
-        .yRemoteSelection-${user.clientId} {
-          background-color: ${user.colorLight};
+    .map((user) => {
+      const safeId = Number(user.clientId);
+      if (!Number.isInteger(safeId)) return '';
+      const safeColor = sanitizeColor(user.color, '#38bdf8');
+      const safeLight = sanitizeColor(
+        user.colorLight,
+        'rgba(56, 189, 248, 0.25)'
+      );
+      return `
+        .yRemoteSelection-${safeId} {
+          background-color: ${safeLight};
         }
-        .yRemoteSelectionHead-${user.clientId} {
-          border-left-color: ${user.color};
+        .yRemoteSelectionHead-${safeId} {
+          border-left-color: ${safeColor};
         }
-        .yRemoteSelectionHead-${user.clientId}::after {
+        .yRemoteSelectionHead-${safeId}::after {
           content: "${escapeCssContent(user.name)}";
-          background-color: ${user.color};
+          background-color: ${safeColor};
         }
-      `
-    )
+      `;
+    })
     .join('\n');
 }
 
@@ -105,7 +128,7 @@ function CodeEditor({
     const handleStatus = ({ status }) => {
       onStatusChangeRef.current?.({
         status,
-        synced: provider.synced,
+        synced: status === 'connected' ? provider.synced : false,
       });
     };
 

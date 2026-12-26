@@ -102,3 +102,16 @@ npm test
 cd server
 npm test
 ```
+
+---
+
+## Security & Production Readiness Review
+
+> [!WARNING]
+> **CodeSync is currently a local development prototype and is NOT ready for public internet deployment** until the items below are addressed:
+
+1. **Missing Authentication:** Users have temporary client-side display names in `sessionStorage` with no login, password, or JWT/session verification.
+2. **Missing Workspace Authorization:** **Obscuring or using random UUID workspace IDs is NOT authorization.** Anyone who obtains a `workspaceId` can currently read/modify files via REST or join its `/yjs` WebSocket room. Production requires checking authenticated user membership/roles on every REST route and WebSocket `upgrade`.
+3. **WebSocket Connection Abuse:** `yjsServer.js` and `wsServer.js` enforce per-frame `maxPayload` caps (`1 MB` / `64 KB`), but lack connection rate-limiting, per-IP socket limits, and idle timeouts.
+4. **Database Access Boundaries:** Prisma runs strictly on the server (never in React), and `PATCH` rejects REST `content` overwrites, but production needs per-user row-level authorization before DB queries execute.
+5. **Production Secret Management:** `.env` is gitignored locally; production deployments must inject `DATABASE_URL` and `CLIENT_URL` via a secure secret manager (never committed to Git).

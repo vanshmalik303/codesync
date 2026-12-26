@@ -36,17 +36,25 @@ function validateFileNameOrThrow(rawName) {
   return trimmed;
 }
 
-async function ensureWorkspaceExists(workspaceId) {
-  if (typeof workspaceId !== 'string' || !workspaceId.trim()) {
-    throw new AppError('Workspace ID is required.', 400);
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,100}$/;
+
+function validateIdentifierOrThrow(id, label) {
+  if (typeof id !== 'string' || !SAFE_ID_REGEX.test(id.trim())) {
+    throw new AppError(`Invalid ${label} format.`, 400);
   }
+  return id.trim();
+}
+
+async function ensureWorkspaceExists(workspaceId) {
+  const validId = validateIdentifierOrThrow(workspaceId, 'workspace ID');
   const workspace = await prisma.workspace.findUnique({
-    where: { id: workspaceId },
+    where: { id: validId },
     select: { id: true },
   });
   if (!workspace) {
-    throw new AppError(`Workspace "${workspaceId}" not found.`, 404);
+    throw new AppError(`Workspace "${validId}" not found.`, 404);
   }
+  return validId;
 }
 
 export async function createWorkspace(rawBody) {
@@ -84,12 +92,10 @@ export async function createWorkspace(rawBody) {
 }
 
 export async function getWorkspaceById(workspaceId) {
-  if (typeof workspaceId !== 'string' || !workspaceId.trim()) {
-    throw new AppError('Workspace ID is required.', 400);
-  }
+  const validId = validateIdentifierOrThrow(workspaceId, 'workspace ID');
 
   const workspace = await prisma.workspace.findUnique({
-    where: { id: workspaceId },
+    where: { id: validId },
     include: {
       files: {
         orderBy: { createdAt: 'asc' },
@@ -98,7 +104,7 @@ export async function getWorkspaceById(workspaceId) {
   });
 
   if (!workspace) {
-    throw new AppError(`Workspace "${workspaceId}" not found.`, 404);
+    throw new AppError(`Workspace "${validId}" not found.`, 404);
   }
 
   return workspace;
@@ -154,17 +160,18 @@ export async function createFile(workspaceId, rawBody) {
 }
 
 export async function updateFile(workspaceId, fileId, rawBody) {
-  await ensureWorkspaceExists(workspaceId);
+  const validWorkspaceId = await ensureWorkspaceExists(workspaceId);
+  const validFileId = validateIdentifierOrThrow(fileId, 'file ID');
   const updates = ensurePlainObject(rawBody);
 
   // Scoped lookup guarantees the file belongs to this specific workspace.
   const existing = await prisma.file.findFirst({
-    where: { id: fileId, workspaceId },
+    where: { id: validFileId, workspaceId: validWorkspaceId },
   });
 
   if (!existing) {
     throw new AppError(
-      `File "${fileId}" not found in workspace "${workspaceId}".`,
+      `File "${validFileId}" not found in workspace "${validWorkspaceId}".`,
       404
     );
   }
@@ -237,24 +244,25 @@ export async function updateFile(workspaceId, fileId, rawBody) {
 }
 
 export async function deleteFile(workspaceId, fileId) {
-  await ensureWorkspaceExists(workspaceId);
+  const validWorkspaceId = await ensureWorkspaceExists(workspaceId);
+  const validFileId = validateIdentifierOrThrow(fileId, 'file ID');
 
   // Scoped lookup guarantees a file from another workspace cannot be deleted here.
   const existing = await prisma.file.findFirst({
-    where: { id: fileId, workspaceId },
+    where: { id: validFileId, workspaceId: validWorkspaceId },
     select: { id: true },
   });
 
   if (!existing) {
     throw new AppError(
-      `File "${fileId}" not found in workspace "${workspaceId}".`,
+      `File "${validFileId}" not found in workspace "${validWorkspaceId}".`,
       404
     );
   }
 
   await prisma.file.delete({
-    where: { id: fileId },
+    where: { id: validFileId },
   });
 
-  return { deletedId: fileId };
+  return { deletedId: validFileId };
 }

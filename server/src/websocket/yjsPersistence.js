@@ -1,6 +1,8 @@
 import * as Y from 'yjs';
 import prisma from '../lib/prisma.js';
 
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,100}$/;
+
 /**
  * Room names follow the format "<workspaceId>:<fileId>".
  */
@@ -13,7 +15,9 @@ export function parseRoomName(roomName) {
 
   const workspaceId = roomName.slice(0, colonIndex).trim();
   const fileId = roomName.slice(colonIndex + 1).trim();
-  if (!workspaceId || !fileId) return null;
+  if (!SAFE_ID_REGEX.test(workspaceId) || !SAFE_ID_REGEX.test(fileId)) {
+    return null;
+  }
 
   return { workspaceId, fileId };
 }

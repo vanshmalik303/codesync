@@ -24,6 +24,17 @@ export function errorHandler(err, req, res, next) {
     });
   }
 
+  // Handle oversized JSON payloads rejected by express.json({ limit }).
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      error: {
+        message: 'Request payload is too large (max 100kb).',
+        statusCode: 413,
+      },
+    });
+  }
+
   // Translate Prisma database errors into clean HTTP responses.
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
