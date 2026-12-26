@@ -8,6 +8,7 @@ import {
 function Sidebar({
   activePanel,
   isOpen,
+  workspaceId,
   files,
   activeFileId,
   onSelectFile,
@@ -124,7 +125,9 @@ function Sidebar({
         </div>
       )}
 
-      {activePanel === 'collaborators' && <WebSocketTestPanel />}
+      {activePanel === 'collaborators' && (
+        <WebSocketTestPanel workspaceId={workspaceId} />
+      )}
 
       {activePanel !== 'explorer' &&
         activePanel !== 'settings' &&

@@ -2,11 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 
 const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:5001/ws';
 
-function WebSocketTestPanel() {
+function WebSocketTestPanel({ workspaceId }) {
   const wsRef = useRef(null);
   const [status, setStatus] = useState('disconnected');
+  const [roomInput, setRoomInput] = useState(workspaceId || 'room-demo');
+  const [joinedRoom, setJoinedRoom] = useState(null);
   const [input, setInput] = useState('');
   const [logs, setLogs] = useState([]);
+
+  useEffect(() => {
+    if (workspaceId) {
+      setRoomInput(workspaceId);
+    }
+  }, [workspaceId]);
 
   useEffect(() => {
     return () => {
@@ -17,7 +25,10 @@ function WebSocketTestPanel() {
   }, []);
 
   function appendLog(entry) {
-    setLogs((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, ...entry }]);
+    setLogs((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random()}`, ...entry },
+    ]);
   }
 
   function handleConnect() {
@@ -40,7 +51,17 @@ function WebSocketTestPanel() {
     socket.addEventListener('message', (event) => {
       try {
         const data = JSON.parse(event.data);
-        appendLog({ kind: data.type || 'message', text: JSON.stringify(data) });
+        if (data.type === 'joined') {
+          setJoinedRoom(data.payload.workspaceId);
+        } else if (data.type === 'left') {
+          setJoinedRoom((prev) =>
+            prev === data.payload.workspaceId ? null : prev
+          );
+        }
+        appendLog({
+          kind: data.type || 'message',
+          text: JSON.stringify(data),
+        });
       } catch {
         appendLog({ kind: 'raw', text: event.data });
       }
@@ -48,6 +69,7 @@ function WebSocketTestPanel() {
 
     socket.addEventListener('close', () => {
       setStatus('disconnected');
+      setJoinedRoom(null);
       appendLog({ kind: 'system', text: 'Disconnected from server.' });
     });
 
@@ -62,17 +84,51 @@ function WebSocketTestPanel() {
     }
   }
 
+  function handleJoinRoom() {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    wsRef.current.send(
+      JSON.stringify({
+        type: 'join',
+        payload: { workspaceId: roomInput },
+      })
+    );
+  }
+
+  function handleLeaveRoom() {
+    if (
+      !wsRef.current ||
+      wsRef.current.readyState !== WebSocket.OPEN ||
+      !joinedRoom
+    ) {
+      return;
+    }
+    wsRef.current.send(
+      JSON.stringify({
+        type: 'leave',
+        payload: { workspaceId: joinedRoom },
+      })
+    );
+  }
+
   function handleSend(e) {
     e.preventDefault();
     const trimmed = input.trim();
     if (!trimmed) return;
 
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-      appendLog({ kind: 'error', text: 'Not connected. Click Connect first.' });
+      appendLog({ kind: 'error', text: 'Not connected.' });
       return;
     }
 
-    wsRef.current.send(JSON.stringify({ text: trimmed }));
+    wsRef.current.send(
+      JSON.stringify({
+        type: 'message',
+        payload: {
+          workspaceId: joinedRoom || roomInput,
+          text: trimmed,
+        },
+      })
+    );
     setInput('');
   }
 
@@ -102,14 +158,48 @@ function WebSocketTestPanel() {
         </button>
       </div>
 
+      <div className="setting-group">
+        <label htmlFor="ws-room-input" className="setting-label">
+          Room (Workspace ID)
+        </label>
+        <input
+          id="ws-room-input"
+          type="text"
+          className="file-explorer__input"
+          value={roomInput}
+          onChange={(e) => setRoomInput(e.target.value)}
+        />
+        <div className="ws-test-panel__actions">
+          <button
+            type="button"
+            className="file-explorer__action-btn"
+            onClick={handleJoinRoom}
+            disabled={status !== 'connected'}
+          >
+            Join Room
+          </button>
+          <button
+            type="button"
+            className="file-explorer__action-btn"
+            onClick={handleLeaveRoom}
+            disabled={status !== 'connected' || !joinedRoom}
+          >
+            Leave
+          </button>
+        </div>
+        {joinedRoom && (
+          <p className="sidebar__hint">Joined: {joinedRoom}</p>
+        )}
+      </div>
+
       <form className="ws-test-panel__form" onSubmit={handleSend}>
         <input
           type="text"
           className="file-explorer__input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type a message..."
-          aria-label="WebSocket message"
+          placeholder="Message to room..."
+          aria-label="WebSocket room message"
         />
         <button
           type="submit"

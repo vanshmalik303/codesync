@@ -274,6 +274,7 @@ function App() {
       <Sidebar
         activePanel={activePanel}
         isOpen={isSidebarOpen}
+        workspaceId={workspace?.id}
         files={files}
         activeFileId={activeFileId}
         onSelectFile={handleSelectFile}
