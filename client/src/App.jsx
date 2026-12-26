@@ -6,9 +6,19 @@ import EditorPanel from './components/EditorPanel.jsx';
 import StatusBar from './components/StatusBar.jsx';
 import './App.css';
 
+const INITIAL_CODE = `// Welcome to CodeSync
+function greet(name) {
+  return \`Hello, \${name}! Ready to code.\`;
+}
+
+console.log(greet('Developer'));
+`;
+
 function App() {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [code, setCode] = useState(INITIAL_CODE);
+  const [language, setLanguage] = useState('javascript');
 
   function handleSelectPanel(panelId) {
     // Clicking the already-open panel icon collapses the sidebar, matching VS Code behavior.
@@ -36,8 +46,13 @@ function App() {
         onSelectPanel={handleSelectPanel}
       />
       <Sidebar activePanel={activePanel} isOpen={isSidebarOpen} />
-      <EditorPanel />
-      <StatusBar />
+      <EditorPanel
+        code={code}
+        language={language}
+        onCodeChange={setCode}
+        onLanguageChange={setLanguage}
+      />
+      <StatusBar language={language} />
     </div>
   );
 }

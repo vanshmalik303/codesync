@@ -1,38 +1,47 @@
-const PLACEHOLDER_CODE = [
-  "import { useState } from 'react';",
-  '',
-  'function greet(name) {',
-  '  return `Hello, ${name}! Welcome to CodeSync.`;',
-  '}',
-  '',
-  "console.log(greet('Developer'));",
+import CodeEditor from './CodeEditor.jsx';
+
+const LANGUAGE_OPTIONS = [
+  { id: 'javascript', label: 'JavaScript' },
+  { id: 'python', label: 'Python' },
+  { id: 'html', label: 'HTML' },
+  { id: 'css', label: 'CSS' },
 ];
 
-function EditorPanel() {
+function EditorPanel({ code, language, onCodeChange, onLanguageChange }) {
   return (
     <section className="editor-panel" aria-label="Editor">
-      <div className="editor-panel__tabs">
-        <div className="editor-panel__tab is-active">
-          <span>App.jsx</span>
+      <div className="editor-panel__header">
+        <div className="editor-panel__tabs">
+          <div className="editor-panel__tab is-active">
+            <span>scratch.{language === 'javascript' ? 'js' : language === 'python' ? 'py' : language}</span>
+          </div>
         </div>
-        <div className="editor-panel__tab">
-          <span>README.md</span>
+
+        <div className="editor-panel__controls">
+          <label htmlFor="language-select" className="editor-panel__lang-label">
+            Language
+          </label>
+          <select
+            id="language-select"
+            className="editor-panel__lang-select"
+            value={language}
+            onChange={(e) => onLanguageChange(e.target.value)}
+          >
+            {LANGUAGE_OPTIONS.map((lang) => (
+              <option key={lang.id} value={lang.id}>
+                {lang.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       <div className="editor-panel__body">
-        <div className="editor-panel__notice">
-          Placeholder editor surface — Monaco Editor &amp; real-time sync will be added in later tasks.
-        </div>
-
-        <div className="editor-panel__code" role="region" aria-label="Code preview">
-          {PLACEHOLDER_CODE.map((line, index) => (
-            <div key={index} className="editor-panel__line">
-              <span className="editor-panel__line-num">{index + 1}</span>
-              <code className="editor-panel__line-text">{line || ' '}</code>
-            </div>
-          ))}
-        </div>
+        <CodeEditor
+          value={code}
+          language={language}
+          onChange={onCodeChange}
+        />
       </div>
     </section>
   );

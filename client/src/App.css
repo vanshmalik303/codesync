@@ -213,13 +213,21 @@ body {
   flex-direction: column;
   background-color: var(--bg-editor);
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
+}
+
+.editor-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--bg-tab-inactive);
+  border-bottom: 1px solid var(--border-color);
+  gap: 8px;
 }
 
 .editor-panel__tabs {
   display: flex;
-  background-color: var(--bg-tab-inactive);
-  border-bottom: 1px solid var(--border-color);
   overflow-x: auto;
 }
 
@@ -237,47 +245,32 @@ body {
   border-top: 2px solid var(--accent-blue);
 }
 
+.editor-panel__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+}
+
+.editor-panel__lang-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.editor-panel__lang-select {
+  background-color: var(--bg-sidebar);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
 .editor-panel__body {
   flex: 1;
-  padding: 16px;
-  overflow: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9rem;
-}
-
-.editor-panel__notice {
-  margin-bottom: 16px;
-  padding: 10px 12px;
-  border: 1px dashed var(--border-color);
-  border-radius: 6px;
-  color: var(--text-muted);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 0.82rem;
-}
-
-.editor-panel__code {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.editor-panel__line {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  line-height: 1.5;
-}
-
-.editor-panel__line-num {
-  width: 24px;
-  text-align: right;
-  color: var(--text-line-num);
-  user-select: none;
-  flex-shrink: 0;
-}
-
-.editor-panel__line-text {
-  white-space: pre;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* StatusBar */
