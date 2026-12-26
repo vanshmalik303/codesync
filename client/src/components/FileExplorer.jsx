@@ -5,7 +5,7 @@ const EXTENSION_BADGES = {
   css: 'CSS',
 };
 
-function FileExplorer({ files }) {
+function FileExplorer({ files, activeFileId, onSelectFile }) {
   if (files.length === 0) {
     return (
       <div className="file-explorer__empty">
@@ -20,12 +20,25 @@ function FileExplorer({ files }) {
       <ul className="sidebar__list">
         {files.map((file) => {
           const badge = EXTENSION_BADGES[file.language] || 'TXT';
+          const isActive = file.id === activeFileId;
+
           return (
-            <li key={file.id} className="sidebar__item">
-              <span className={`file-explorer__badge file-explorer__badge--${file.language}`}>
-                {badge}
-              </span>
-              <span className="file-explorer__name">{file.name}</span>
+            <li key={file.id}>
+              <button
+                type="button"
+                className={`sidebar__item file-explorer__btn ${
+                  isActive ? 'is-active' : ''
+                }`}
+                onClick={() => onSelectFile(file.id)}
+                aria-current={isActive ? 'true' : undefined}
+              >
+                <span
+                  className={`file-explorer__badge file-explorer__badge--${file.language}`}
+                >
+                  {badge}
+                </span>
+                <span className="file-explorer__name">{file.name}</span>
+              </button>
             </li>
           );
         })}

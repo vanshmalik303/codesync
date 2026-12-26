@@ -12,19 +12,13 @@ import {
 import { INITIAL_FILES } from './data/initialFiles.js';
 import './App.css';
 
-const INITIAL_CODE = `// Welcome to CodeSync
-function greet(name) {
-  return \`Hello, \${name}! Ready to code.\`;
-}
-
-console.log(greet('Developer'));
-`;
-
 function App() {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [files] = useState(INITIAL_FILES);
-  const [code, setCode] = useState(INITIAL_CODE);
+  const [files, setFiles] = useState(INITIAL_FILES);
+  const [activeFileId, setActiveFileId] = useState(
+    () => INITIAL_FILES[0]?.id ?? null
+  );
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
   const [editorSettings, setEditorSettings] = useState(() =>
@@ -35,6 +29,9 @@ function App() {
   useEffect(() => {
     saveEditorSettings(editorSettings);
   }, [editorSettings]);
+
+  // Derived state: find the active file object from the files collection.
+  const activeFile = files.find((file) => file.id === activeFileId) || null;
 
   function handleSelectPanel(panelId) {
     // Clicking the already-open panel icon collapses the sidebar, matching VS Code behavior.
@@ -50,16 +47,42 @@ function App() {
     setIsSidebarOpen((prev) => !prev);
   }
 
+  function handleSelectFile(fileId) {
+    setActiveFileId(fileId);
+  }
+
+  function handleCodeChange(newContent) {
+    if (!activeFileId) return;
+    setFiles((prevFiles) =>
+      prevFiles.map((file) =>
+        file.id === activeFileId ? { ...file, content: newContent } : file
+      )
+    );
+  }
+
   function handleUpdateSetting(key, value) {
     setEditorSettings((prev) => ({
       ...prev,
       [key]: value,
     }));
+
+    // If language is changed from the selector while a file is open, update that file's language too.
+    if (key === 'language' && activeFileId) {
+      setFiles((prevFiles) =>
+        prevFiles.map((file) =>
+          file.id === activeFileId ? { ...file, language: value } : file
+        )
+      );
+    }
   }
 
   function handleResetSettings() {
     setEditorSettings({ ...DEFAULT_EDITOR_SETTINGS });
   }
+
+  const effectiveSettings = activeFile
+    ? { ...editorSettings, language: activeFile.language }
+    : editorSettings;
 
   return (
     <div className={`editor-shell ${isSidebarOpen ? '' : 'is-sidebar-closed'}`}>
@@ -76,17 +99,19 @@ function App() {
         activePanel={activePanel}
         isOpen={isSidebarOpen}
         files={files}
-        settings={editorSettings}
+        activeFileId={activeFileId}
+        onSelectFile={handleSelectFile}
+        settings={effectiveSettings}
         onUpdateSetting={handleUpdateSetting}
         onResetSettings={handleResetSettings}
       />
       <EditorPanel
-        code={code}
-        settings={editorSettings}
-        onCodeChange={setCode}
+        activeFile={activeFile}
+        settings={effectiveSettings}
+        onCodeChange={handleCodeChange}
         onUpdateSetting={handleUpdateSetting}
       />
-      <StatusBar settings={editorSettings} />
+      <StatusBar activeFile={activeFile} settings={effectiveSettings} />
     </div>
   );
 }

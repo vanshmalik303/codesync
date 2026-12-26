@@ -8,6 +8,8 @@ function Sidebar({
   activePanel,
   isOpen,
   files,
+  activeFileId,
+  onSelectFile,
   settings,
   onUpdateSetting,
   onResetSettings,
@@ -22,7 +24,13 @@ function Sidebar({
         <span>{activePanel.toUpperCase()}</span>
       </div>
 
-      {activePanel === 'explorer' && <FileExplorer files={files} />}
+      {activePanel === 'explorer' && (
+        <FileExplorer
+          files={files}
+          activeFileId={activeFileId}
+          onSelectFile={onSelectFile}
+        />
+      )}
 
       {activePanel === 'settings' && (
         <div className="sidebar__settings">
