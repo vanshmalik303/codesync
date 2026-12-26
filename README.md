@@ -84,3 +84,21 @@ curl -i -X PATCH http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files/<FILE
 # 6. Delete a file
 curl -i -X DELETE http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files/<FILE_ID>
 ```
+
+---
+
+## Automated Tests
+
+Tests use **Vitest** (client & server) and **Supertest** (backend REST API with an isolated in-memory Prisma test double so the dev/production database is never modified).
+
+### Run Client Tests
+```bash
+cd client
+npm test
+```
+
+### Run Server Tests
+```bash
+cd server
+npm test
+```
