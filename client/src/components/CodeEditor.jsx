@@ -1,6 +1,6 @@
 import Editor from '@monaco-editor/react';
 
-function CodeEditor({ value, settings, onChange }) {
+function CodeEditor({ fileId, value, settings, onChange }) {
   function handleEditorChange(newValue) {
     // Monaco can pass undefined if the model is disposed; normalize to empty string.
     onChange(newValue ?? '');
@@ -11,6 +11,7 @@ function CodeEditor({ value, settings, onChange }) {
       height="100%"
       width="100%"
       theme="vs-dark"
+      path={fileId}
       language={settings.language}
       value={value}
       onChange={handleEditorChange}

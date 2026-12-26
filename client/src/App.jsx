@@ -21,6 +21,9 @@ function App() {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [files, setFiles] = useState(INITIAL_FILES);
+  const [openFileIds, setOpenFileIds] = useState(() =>
+    INITIAL_FILES[0]?.id ? [INITIAL_FILES[0].id] : []
+  );
   const [activeFileId, setActiveFileId] = useState(
     () => INITIAL_FILES[0]?.id ?? null
   );
@@ -35,7 +38,10 @@ function App() {
     saveEditorSettings(editorSettings);
   }, [editorSettings]);
 
-  // Derived state: find the active file object from the files collection.
+  // Derived state: resolve open tab objects and the active file from files + IDs.
+  const openFiles = openFileIds
+    .map((id) => files.find((file) => file.id === id))
+    .filter(Boolean);
   const activeFile = files.find((file) => file.id === activeFileId) || null;
 
   function handleSelectPanel(panelId) {
@@ -54,6 +60,22 @@ function App() {
 
   function handleSelectFile(fileId) {
     setActiveFileId(fileId);
+    setOpenFileIds((prev) =>
+      prev.includes(fileId) ? prev : [...prev, fileId]
+    );
+  }
+
+  function handleCloseTab(fileId) {
+    const closedIndex = openFileIds.indexOf(fileId);
+    if (closedIndex === -1) return;
+
+    const remainingOpenIds = openFileIds.filter((id) => id !== fileId);
+    setOpenFileIds(remainingOpenIds);
+
+    if (fileId === activeFileId) {
+      const nextIndex = Math.min(closedIndex, remainingOpenIds.length - 1);
+      setActiveFileId(remainingOpenIds[nextIndex] ?? null);
+    }
   }
 
   function handleCreateFile(rawName) {
@@ -70,6 +92,7 @@ function App() {
     };
 
     setFiles((prevFiles) => [...prevFiles, newFile]);
+    setOpenFileIds((prevIds) => [...prevIds, newFile.id]);
     setActiveFileId(newFile.id);
     return { ok: true, error: null };
   }
@@ -95,15 +118,19 @@ function App() {
   }
 
   function handleDeleteFile(fileId) {
-    const deletedIndex = files.findIndex((file) => file.id === fileId);
-    if (deletedIndex === -1) return;
-
     const remainingFiles = files.filter((file) => file.id !== fileId);
+    const closedTabIndex = openFileIds.indexOf(fileId);
+    const remainingOpenIds = openFileIds.filter((id) => id !== fileId);
+
     setFiles(remainingFiles);
+    setOpenFileIds(remainingOpenIds);
 
     if (fileId === activeFileId) {
-      const nextIndex = Math.min(deletedIndex, remainingFiles.length - 1);
-      setActiveFileId(remainingFiles[nextIndex]?.id ?? null);
+      const nextIndex = Math.min(
+        closedTabIndex === -1 ? 0 : closedTabIndex,
+        remainingOpenIds.length - 1
+      );
+      setActiveFileId(remainingOpenIds[nextIndex] ?? null);
     }
   }
 
@@ -165,8 +192,11 @@ function App() {
         onResetSettings={handleResetSettings}
       />
       <EditorPanel
+        openFiles={openFiles}
         activeFile={activeFile}
         settings={effectiveSettings}
+        onSelectTab={handleSelectFile}
+        onCloseTab={handleCloseTab}
         onCodeChange={handleCodeChange}
         onUpdateSetting={handleUpdateSetting}
       />
