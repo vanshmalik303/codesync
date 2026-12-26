@@ -224,12 +224,12 @@ function App() {
     }
   }
 
-  // Keep typed content local in React state to avoid firing an HTTP request per keystroke.
-  function handleCodeChange(newContent) {
-    if (!activeFileId) return;
+  // Sync Y.Text content back to workspace state when switching files or unmounting,
+  // avoiding a competing controlled React value on every keystroke.
+  function handleSyncContent(fileId, content) {
     setFiles((prevFiles) =>
       prevFiles.map((file) =>
-        file.id === activeFileId ? { ...file, content: newContent } : file
+        file.id === fileId ? { ...file, content } : file
       )
     );
   }
@@ -294,7 +294,7 @@ function App() {
         onDismissError={() => setApiError(null)}
         onSelectTab={handleSelectFile}
         onCloseTab={handleCloseTab}
-        onCodeChange={handleCodeChange}
+        onSyncContent={handleSyncContent}
         onUpdateSetting={handleUpdateSetting}
       />
       <StatusBar activeFile={activeFile} settings={effectiveSettings} />

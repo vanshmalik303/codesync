@@ -11,7 +11,7 @@ function EditorPanel({
   onDismissError,
   onSelectTab,
   onCloseTab,
-  onCodeChange,
+  onSyncContent,
   onUpdateSetting,
 }) {
   return (
@@ -76,9 +76,9 @@ function EditorPanel({
         <div className="editor-panel__body">
           <CodeEditor
             fileId={activeFile.id}
-            value={activeFile.content}
+            initialContent={activeFile.content}
             settings={{ ...settings, language: activeFile.language }}
-            onChange={onCodeChange}
+            onSyncContent={onSyncContent}
           />
         </div>
       )}
