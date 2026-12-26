@@ -1,4 +1,5 @@
 import FileExplorer from './FileExplorer.jsx';
+import WebSocketTestPanel from './WebSocketTestPanel.jsx';
 import {
   FONT_SIZE_RANGE,
   SUPPORTED_LANGUAGES,
@@ -123,12 +124,16 @@ function Sidebar({
         </div>
       )}
 
-      {activePanel !== 'explorer' && activePanel !== 'settings' && (
-        <div className="sidebar__placeholder">
-          <p>{activePanel} panel placeholder.</p>
-          <p className="sidebar__hint">Will be wired in upcoming tasks.</p>
-        </div>
-      )}
+      {activePanel === 'collaborators' && <WebSocketTestPanel />}
+
+      {activePanel !== 'explorer' &&
+        activePanel !== 'settings' &&
+        activePanel !== 'collaborators' && (
+          <div className="sidebar__placeholder">
+            <p>{activePanel} panel placeholder.</p>
+            <p className="sidebar__hint">Will be wired in upcoming tasks.</p>
+          </div>
+        )}
     </aside>
   );
 }

@@ -1,7 +1,9 @@
+import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { attachWebSocketServer } from './websocket/wsServer.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -32,6 +34,11 @@ app.use('/api/workspaces', workspaceRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+// Create a shared HTTP server so Express and WebSockets share the same port.
+const httpServer = http.createServer(app);
+attachWebSocketServer(httpServer);
+
+httpServer.listen(PORT, () => {
   console.log(`CodeSync server listening on http://localhost:${PORT}`);
+  console.log(`WebSocket endpoint ready at ws://localhost:${PORT}/ws`);
 });
