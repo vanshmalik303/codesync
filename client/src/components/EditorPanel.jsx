@@ -6,6 +6,9 @@ function EditorPanel({
   openFiles,
   activeFile,
   settings,
+  isLoading,
+  apiError,
+  onDismissError,
   onSelectTab,
   onCloseTab,
   onCodeChange,
@@ -13,6 +16,20 @@ function EditorPanel({
 }) {
   return (
     <section className="editor-panel" aria-label="Editor">
+      {apiError && (
+        <div className="editor-panel__error-banner" role="alert">
+          <span>{apiError}</span>
+          <button
+            type="button"
+            className="editor-panel__error-close"
+            onClick={onDismissError}
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <div className="editor-panel__header">
         <EditorTabs
           openFiles={openFiles}
@@ -45,7 +62,12 @@ function EditorPanel({
         )}
       </div>
 
-      {!activeFile ? (
+      {isLoading ? (
+        <div className="editor-panel__empty">
+          <h2>Loading workspace...</h2>
+          <p>Connecting to CodeSync backend.</p>
+        </div>
+      ) : !activeFile ? (
         <div className="editor-panel__empty">
           <h2>No file open</h2>
           <p>Select a file from the Explorer sidebar to start editing.</p>

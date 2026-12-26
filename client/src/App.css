@@ -98,12 +98,23 @@ body {
   font-size: 0.8rem;
 }
 
-.top-bar__badge {
+.top-bar__new-ws-btn {
   font-size: 0.75rem;
   color: var(--accent-blue);
+  background: transparent;
   border: 1px solid var(--border-color);
-  padding: 2px 8px;
+  padding: 4px 10px;
   border-radius: 999px;
+  cursor: pointer;
+}
+
+.top-bar__new-ws-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+.top-bar__new-ws-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* ActivityBar */
@@ -482,6 +493,27 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.editor-panel__error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background-color: rgba(239, 68, 68, 0.16);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  font-size: 0.82rem;
+}
+
+.editor-panel__error-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .editor-panel__header {

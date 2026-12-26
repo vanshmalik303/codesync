@@ -1,4 +1,10 @@
-function TopBar({ isSidebarOpen, onToggleSidebar }) {
+function TopBar({
+  workspaceName,
+  isSidebarOpen,
+  isLoading,
+  onToggleSidebar,
+  onNewWorkspace,
+}) {
   return (
     <header className="top-bar">
       <div className="top-bar__left">
@@ -12,11 +18,20 @@ function TopBar({ isSidebarOpen, onToggleSidebar }) {
           ☰
         </button>
         <span className="top-bar__brand">CodeSync</span>
-        <span className="top-bar__workspace">workspace-demo</span>
+        <span className="top-bar__workspace">
+          {isLoading ? 'Loading...' : workspaceName || 'No workspace'}
+        </span>
       </div>
 
       <div className="top-bar__right">
-        <span className="top-bar__badge">Shell Preview</span>
+        <button
+          type="button"
+          className="top-bar__new-ws-btn"
+          onClick={onNewWorkspace}
+          disabled={isLoading}
+        >
+          + New Workspace
+        </button>
       </div>
     </header>
   );

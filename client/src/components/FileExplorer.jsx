@@ -25,6 +25,7 @@ function FileExplorer({
   const [renameError, setRenameError] = useState(null);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function startCreate() {
     setIsCreating(true);
@@ -40,9 +41,13 @@ function FileExplorer({
     setCreateError(null);
   }
 
-  function submitCreate(e) {
+  async function submitCreate(e) {
     e.preventDefault();
-    const result = onCreateFile(newFileName);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    const result = await onCreateFile(newFileName);
+    setIsSubmitting(false);
+
     if (!result.ok) {
       setCreateError(result.error);
       return;
@@ -64,9 +69,13 @@ function FileExplorer({
     setRenameError(null);
   }
 
-  function submitRename(e, fileId) {
+  async function submitRename(e, fileId) {
     e.preventDefault();
-    const result = onRenameFile(fileId, renameValue);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    const result = await onRenameFile(fileId, renameValue);
+    setIsSubmitting(false);
+
     if (!result.ok) {
       setRenameError(result.error);
       return;
@@ -74,10 +83,18 @@ function FileExplorer({
     cancelRename();
   }
 
+  async function handleConfirmDelete(fileId) {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    await onDeleteFile(fileId);
+    setIsSubmitting(false);
+    setConfirmDeleteId(null);
+  }
+
   return (
     <div className="file-explorer">
       <div className="file-explorer__toolbar">
-        <span className="sidebar__folder">▾ CODESYNC-DEMO</span>
+        <span className="sidebar__folder">▾ WORKSPACE FILES</span>
         <button
           type="button"
           className="file-explorer__new-btn"
@@ -104,16 +121,22 @@ function FileExplorer({
             }}
             placeholder="e.g. app.py"
             autoFocus
+            disabled={isSubmitting}
             aria-label="New file name"
           />
           <div className="file-explorer__form-actions">
-            <button type="submit" className="file-explorer__action-btn">
-              Add
+            <button
+              type="submit"
+              className="file-explorer__action-btn"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Adding...' : 'Add'}
             </button>
             <button
               type="button"
               className="file-explorer__action-btn"
               onClick={cancelCreate}
+              disabled={isSubmitting}
             >
               Cancel
             </button>
@@ -157,19 +180,22 @@ function FileExplorer({
                         if (e.key === 'Escape') cancelRename();
                       }}
                       autoFocus
+                      disabled={isSubmitting}
                       aria-label={`Rename ${file.name}`}
                     />
                     <div className="file-explorer__form-actions">
                       <button
                         type="submit"
                         className="file-explorer__action-btn"
+                        disabled={isSubmitting}
                       >
-                        Save
+                        {isSubmitting ? 'Saving...' : 'Save'}
                       </button>
                       <button
                         type="button"
                         className="file-explorer__action-btn"
                         onClick={cancelRename}
+                        disabled={isSubmitting}
                       >
                         Cancel
                       </button>
@@ -194,17 +220,16 @@ function FileExplorer({
                     <button
                       type="button"
                       className="file-explorer__action-btn is-danger"
-                      onClick={() => {
-                        onDeleteFile(file.id);
-                        setConfirmDeleteId(null);
-                      }}
+                      onClick={() => handleConfirmDelete(file.id)}
+                      disabled={isSubmitting}
                     >
-                      Yes
+                      {isSubmitting ? '...' : 'Yes'}
                     </button>
                     <button
                       type="button"
                       className="file-explorer__action-btn"
                       onClick={() => setConfirmDeleteId(null)}
+                      disabled={isSubmitting}
                     >
                       No
                     </button>

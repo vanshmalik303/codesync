@@ -9,24 +9,26 @@ import {
   loadEditorSettings,
   saveEditorSettings,
 } from './config/editorConfig.js';
-import { INITIAL_FILES } from './data/initialFiles.js';
 import {
   detectLanguageFromFilename,
-  generateFileId,
   validateFileName,
 } from './utils/fileHelpers.js';
+import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
+
+const WORKSPACE_ID_STORAGE_KEY = 'codesync_workspace_id';
 
 function App() {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [files, setFiles] = useState(INITIAL_FILES);
-  const [openFileIds, setOpenFileIds] = useState(() =>
-    INITIAL_FILES[0]?.id ? [INITIAL_FILES[0].id] : []
-  );
-  const [activeFileId, setActiveFileId] = useState(
-    () => INITIAL_FILES[0]?.id ?? null
-  );
+
+  const [workspace, setWorkspace] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [openFileIds, setOpenFileIds] = useState([]);
+  const [activeFileId, setActiveFileId] = useState(null);
+
+  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
+  const [apiError, setApiError] = useState(null);
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
   const [editorSettings, setEditorSettings] = useState(() =>
@@ -38,6 +40,62 @@ function App() {
     saveEditorSettings(editorSettings);
   }, [editorSettings]);
 
+  function applyLoadedWorkspace(loadedWorkspace) {
+    const loadedFiles = loadedWorkspace.files || [];
+    const firstFileId = loadedFiles[0]?.id ?? null;
+
+    setWorkspace({ id: loadedWorkspace.id, name: loadedWorkspace.name });
+    setFiles(loadedFiles);
+    setOpenFileIds(firstFileId ? [firstFileId] : []);
+    setActiveFileId(firstFileId);
+    window.localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, loadedWorkspace.id);
+  }
+
+  // Load saved workspace on mount, or create a new one if none exists yet.
+  useEffect(() => {
+    let ignore = false;
+
+    async function initWorkspace() {
+      setIsLoadingWorkspace(true);
+      setApiError(null);
+
+      try {
+        const savedId = window.localStorage.getItem(WORKSPACE_ID_STORAGE_KEY);
+        let loaded = null;
+
+        if (savedId) {
+          try {
+            loaded = await workspaceApi.getWorkspace(savedId);
+          } catch (err) {
+            // If the saved workspace no longer exists (404), create a fresh one.
+            if (err.status !== 404) throw err;
+          }
+        }
+
+        if (!loaded) {
+          loaded = await workspaceApi.createWorkspace('CodeSync Workspace');
+        }
+
+        if (!ignore) {
+          applyLoadedWorkspace(loaded);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setApiError(err.message);
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoadingWorkspace(false);
+        }
+      }
+    }
+
+    initWorkspace();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   // Derived state: resolve open tab objects and the active file from files + IDs.
   const openFiles = openFileIds
     .map((id) => files.find((file) => file.id === id))
@@ -45,7 +103,6 @@ function App() {
   const activeFile = files.find((file) => file.id === activeFileId) || null;
 
   function handleSelectPanel(panelId) {
-    // Clicking the already-open panel icon collapses the sidebar, matching VS Code behavior.
     if (isSidebarOpen && activePanel === panelId) {
       setIsSidebarOpen(false);
       return;
@@ -56,6 +113,19 @@ function App() {
 
   function handleToggleSidebar() {
     setIsSidebarOpen((prev) => !prev);
+  }
+
+  async function handleNewWorkspace() {
+    setIsLoadingWorkspace(true);
+    setApiError(null);
+    try {
+      const created = await workspaceApi.createWorkspace('CodeSync Workspace');
+      applyLoadedWorkspace(created);
+    } catch (err) {
+      setApiError(err.message);
+    } finally {
+      setIsLoadingWorkspace(false);
+    }
   }
 
   function handleSelectFile(fileId) {
@@ -78,62 +148,83 @@ function App() {
     }
   }
 
-  function handleCreateFile(rawName) {
+  async function handleCreateFile(rawName) {
+    if (!workspace) {
+      return { ok: false, error: 'Workspace is not loaded yet.' };
+    }
+
     const check = validateFileName(rawName, files);
     if (!check.valid) {
       return { ok: false, error: check.error };
     }
 
-    const newFile = {
-      id: generateFileId(),
-      name: check.normalizedName,
-      language: detectLanguageFromFilename(check.normalizedName),
-      content: '',
-    };
+    try {
+      const createdFile = await workspaceApi.createFile(workspace.id, {
+        name: check.normalizedName,
+        language: detectLanguageFromFilename(check.normalizedName),
+        content: '',
+      });
 
-    setFiles((prevFiles) => [...prevFiles, newFile]);
-    setOpenFileIds((prevIds) => [...prevIds, newFile.id]);
-    setActiveFileId(newFile.id);
-    return { ok: true, error: null };
+      setFiles((prevFiles) => [...prevFiles, createdFile]);
+      setOpenFileIds((prevIds) => [...prevIds, createdFile.id]);
+      setActiveFileId(createdFile.id);
+      return { ok: true, error: null };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
   }
 
-  function handleRenameFile(fileId, rawNewName) {
+  async function handleRenameFile(fileId, rawNewName) {
+    if (!workspace) {
+      return { ok: false, error: 'Workspace is not loaded yet.' };
+    }
+
     const check = validateFileName(rawNewName, files, fileId);
     if (!check.valid) {
       return { ok: false, error: check.error };
     }
 
-    setFiles((prevFiles) =>
-      prevFiles.map((file) =>
-        file.id === fileId
-          ? {
-              ...file,
-              name: check.normalizedName,
-              language: detectLanguageFromFilename(check.normalizedName),
-            }
-          : file
-      )
-    );
-    return { ok: true, error: null };
-  }
+    try {
+      const updatedFile = await workspaceApi.updateFile(workspace.id, fileId, {
+        name: check.normalizedName,
+        language: detectLanguageFromFilename(check.normalizedName),
+      });
 
-  function handleDeleteFile(fileId) {
-    const remainingFiles = files.filter((file) => file.id !== fileId);
-    const closedTabIndex = openFileIds.indexOf(fileId);
-    const remainingOpenIds = openFileIds.filter((id) => id !== fileId);
-
-    setFiles(remainingFiles);
-    setOpenFileIds(remainingOpenIds);
-
-    if (fileId === activeFileId) {
-      const nextIndex = Math.min(
-        closedTabIndex === -1 ? 0 : closedTabIndex,
-        remainingOpenIds.length - 1
+      setFiles((prevFiles) =>
+        prevFiles.map((file) => (file.id === fileId ? updatedFile : file))
       );
-      setActiveFileId(remainingOpenIds[nextIndex] ?? null);
+      return { ok: true, error: null };
+    } catch (err) {
+      return { ok: false, error: err.message };
     }
   }
 
+  async function handleDeleteFile(fileId) {
+    if (!workspace) return;
+
+    try {
+      await workspaceApi.deleteFile(workspace.id, fileId);
+
+      const remainingFiles = files.filter((file) => file.id !== fileId);
+      const closedTabIndex = openFileIds.indexOf(fileId);
+      const remainingOpenIds = openFileIds.filter((id) => id !== fileId);
+
+      setFiles(remainingFiles);
+      setOpenFileIds(remainingOpenIds);
+
+      if (fileId === activeFileId) {
+        const nextIndex = Math.min(
+          closedTabIndex === -1 ? 0 : closedTabIndex,
+          remainingOpenIds.length - 1
+        );
+        setActiveFileId(remainingOpenIds[nextIndex] ?? null);
+      }
+    } catch (err) {
+      setApiError(err.message);
+    }
+  }
+
+  // Keep typed content local in React state to avoid firing an HTTP request per keystroke.
   function handleCodeChange(newContent) {
     if (!activeFileId) return;
     setFiles((prevFiles) =>
@@ -149,7 +240,6 @@ function App() {
       [key]: value,
     }));
 
-    // If language is changed from the selector while a file is open, update that file's language too.
     if (key === 'language' && activeFileId) {
       setFiles((prevFiles) =>
         prevFiles.map((file) =>
@@ -170,8 +260,11 @@ function App() {
   return (
     <div className={`editor-shell ${isSidebarOpen ? '' : 'is-sidebar-closed'}`}>
       <TopBar
+        workspaceName={workspace?.name}
         isSidebarOpen={isSidebarOpen}
+        isLoading={isLoadingWorkspace}
         onToggleSidebar={handleToggleSidebar}
+        onNewWorkspace={handleNewWorkspace}
       />
       <ActivityBar
         activePanel={activePanel}
@@ -195,6 +288,9 @@ function App() {
         openFiles={openFiles}
         activeFile={activeFile}
         settings={effectiveSettings}
+        isLoading={isLoadingWorkspace}
+        apiError={apiError}
+        onDismissError={() => setApiError(null)}
         onSelectTab={handleSelectFile}
         onCloseTab={handleCloseTab}
         onCodeChange={handleCodeChange}

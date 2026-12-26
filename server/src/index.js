@@ -1,9 +1,14 @@
 import express from 'express';
+import cors from 'cors';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+// Allow the Vite dev frontend to call this API across origins.
+app.use(cors({ origin: CLIENT_URL }));
 
 // Parse incoming JSON request bodies into req.body.
 app.use(express.json());
