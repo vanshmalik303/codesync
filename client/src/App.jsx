@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import ActivityBar from './components/ActivityBar.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import EditorPanel from './components/EditorPanel.jsx';
 import StatusBar from './components/StatusBar.jsx';
+import {
+  DEFAULT_EDITOR_SETTINGS,
+  loadEditorSettings,
+  saveEditorSettings,
+} from './config/editorConfig.js';
 import './App.css';
 
 const INITIAL_CODE = `// Welcome to CodeSync
@@ -18,7 +23,16 @@ function App() {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [code, setCode] = useState(INITIAL_CODE);
-  const [language, setLanguage] = useState('javascript');
+
+  // Lazy initializer reads localStorage once on initial mount, not on every render.
+  const [editorSettings, setEditorSettings] = useState(() =>
+    loadEditorSettings()
+  );
+
+  // Sync preferences to localStorage whenever any setting changes.
+  useEffect(() => {
+    saveEditorSettings(editorSettings);
+  }, [editorSettings]);
 
   function handleSelectPanel(panelId) {
     // Clicking the already-open panel icon collapses the sidebar, matching VS Code behavior.
@@ -34,6 +48,17 @@ function App() {
     setIsSidebarOpen((prev) => !prev);
   }
 
+  function handleUpdateSetting(key, value) {
+    setEditorSettings((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  }
+
+  function handleResetSettings() {
+    setEditorSettings({ ...DEFAULT_EDITOR_SETTINGS });
+  }
+
   return (
     <div className={`editor-shell ${isSidebarOpen ? '' : 'is-sidebar-closed'}`}>
       <TopBar
@@ -45,14 +70,20 @@ function App() {
         isSidebarOpen={isSidebarOpen}
         onSelectPanel={handleSelectPanel}
       />
-      <Sidebar activePanel={activePanel} isOpen={isSidebarOpen} />
+      <Sidebar
+        activePanel={activePanel}
+        isOpen={isSidebarOpen}
+        settings={editorSettings}
+        onUpdateSetting={handleUpdateSetting}
+        onResetSettings={handleResetSettings}
+      />
       <EditorPanel
         code={code}
-        language={language}
+        settings={editorSettings}
         onCodeChange={setCode}
-        onLanguageChange={setLanguage}
+        onUpdateSetting={handleUpdateSetting}
       />
-      <StatusBar language={language} />
+      <StatusBar settings={editorSettings} />
     </div>
   );
 }

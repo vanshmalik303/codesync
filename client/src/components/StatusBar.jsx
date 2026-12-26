@@ -1,12 +1,10 @@
-const LANGUAGE_LABELS = {
-  javascript: 'JavaScript',
-  python: 'Python',
-  html: 'HTML',
-  css: 'CSS',
-};
+import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
-function StatusBar({ language }) {
-  const displayLanguage = LANGUAGE_LABELS[language] || language;
+function StatusBar({ settings }) {
+  const activeLang = SUPPORTED_LANGUAGES.find(
+    (lang) => lang.id === settings.language
+  );
+  const displayLanguage = activeLang ? activeLang.label : settings.language;
 
   return (
     <footer className="status-bar">
@@ -16,7 +14,8 @@ function StatusBar({ language }) {
       </div>
 
       <div className="status-bar__right">
-        <span>Ln 1, Col 1</span>
+        <span>{settings.fontSize}px</span>
+        <span>Wrap: {settings.wordWrap ? 'On' : 'Off'}</span>
         <span>UTF-8</span>
         <span>{displayLanguage}</span>
       </div>

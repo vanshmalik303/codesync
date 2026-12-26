@@ -1,19 +1,18 @@
 import CodeEditor from './CodeEditor.jsx';
+import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
-const LANGUAGE_OPTIONS = [
-  { id: 'javascript', label: 'JavaScript' },
-  { id: 'python', label: 'Python' },
-  { id: 'html', label: 'HTML' },
-  { id: 'css', label: 'CSS' },
-];
+function EditorPanel({ code, settings, onCodeChange, onUpdateSetting }) {
+  const activeLang = SUPPORTED_LANGUAGES.find(
+    (lang) => lang.id === settings.language
+  );
+  const fileExtension = activeLang ? activeLang.extension : 'txt';
 
-function EditorPanel({ code, language, onCodeChange, onLanguageChange }) {
   return (
     <section className="editor-panel" aria-label="Editor">
       <div className="editor-panel__header">
         <div className="editor-panel__tabs">
           <div className="editor-panel__tab is-active">
-            <span>scratch.{language === 'javascript' ? 'js' : language === 'python' ? 'py' : language}</span>
+            <span>scratch.{fileExtension}</span>
           </div>
         </div>
 
@@ -24,10 +23,10 @@ function EditorPanel({ code, language, onCodeChange, onLanguageChange }) {
           <select
             id="language-select"
             className="editor-panel__lang-select"
-            value={language}
-            onChange={(e) => onLanguageChange(e.target.value)}
+            value={settings.language}
+            onChange={(e) => onUpdateSetting('language', e.target.value)}
           >
-            {LANGUAGE_OPTIONS.map((lang) => (
+            {SUPPORTED_LANGUAGES.map((lang) => (
               <option key={lang.id} value={lang.id}>
                 {lang.label}
               </option>
@@ -39,7 +38,7 @@ function EditorPanel({ code, language, onCodeChange, onLanguageChange }) {
       <div className="editor-panel__body">
         <CodeEditor
           value={code}
-          language={language}
+          settings={settings}
           onChange={onCodeChange}
         />
       </div>
