@@ -10,6 +10,11 @@ import {
   saveEditorSettings,
 } from './config/editorConfig.js';
 import { INITIAL_FILES } from './data/initialFiles.js';
+import {
+  detectLanguageFromFilename,
+  generateFileId,
+  validateFileName,
+} from './utils/fileHelpers.js';
 import './App.css';
 
 function App() {
@@ -49,6 +54,57 @@ function App() {
 
   function handleSelectFile(fileId) {
     setActiveFileId(fileId);
+  }
+
+  function handleCreateFile(rawName) {
+    const check = validateFileName(rawName, files);
+    if (!check.valid) {
+      return { ok: false, error: check.error };
+    }
+
+    const newFile = {
+      id: generateFileId(),
+      name: check.normalizedName,
+      language: detectLanguageFromFilename(check.normalizedName),
+      content: '',
+    };
+
+    setFiles((prevFiles) => [...prevFiles, newFile]);
+    setActiveFileId(newFile.id);
+    return { ok: true, error: null };
+  }
+
+  function handleRenameFile(fileId, rawNewName) {
+    const check = validateFileName(rawNewName, files, fileId);
+    if (!check.valid) {
+      return { ok: false, error: check.error };
+    }
+
+    setFiles((prevFiles) =>
+      prevFiles.map((file) =>
+        file.id === fileId
+          ? {
+              ...file,
+              name: check.normalizedName,
+              language: detectLanguageFromFilename(check.normalizedName),
+            }
+          : file
+      )
+    );
+    return { ok: true, error: null };
+  }
+
+  function handleDeleteFile(fileId) {
+    const deletedIndex = files.findIndex((file) => file.id === fileId);
+    if (deletedIndex === -1) return;
+
+    const remainingFiles = files.filter((file) => file.id !== fileId);
+    setFiles(remainingFiles);
+
+    if (fileId === activeFileId) {
+      const nextIndex = Math.min(deletedIndex, remainingFiles.length - 1);
+      setActiveFileId(remainingFiles[nextIndex]?.id ?? null);
+    }
   }
 
   function handleCodeChange(newContent) {
@@ -101,6 +157,9 @@ function App() {
         files={files}
         activeFileId={activeFileId}
         onSelectFile={handleSelectFile}
+        onCreateFile={handleCreateFile}
+        onRenameFile={handleRenameFile}
+        onDeleteFile={handleDeleteFile}
         settings={effectiveSettings}
         onUpdateSetting={handleUpdateSetting}
         onResetSettings={handleResetSettings}

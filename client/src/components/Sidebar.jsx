@@ -10,6 +10,9 @@ function Sidebar({
   files,
   activeFileId,
   onSelectFile,
+  onCreateFile,
+  onRenameFile,
+  onDeleteFile,
   settings,
   onUpdateSetting,
   onResetSettings,
@@ -29,6 +32,9 @@ function Sidebar({
           files={files}
           activeFileId={activeFileId}
           onSelectFile={onSelectFile}
+          onCreateFile={onCreateFile}
+          onRenameFile={onRenameFile}
+          onDeleteFile={onDeleteFile}
         />
       )}
 

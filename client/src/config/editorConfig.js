@@ -5,6 +5,7 @@ export const SUPPORTED_LANGUAGES = [
   { id: 'python', label: 'Python', extension: 'py' },
   { id: 'html', label: 'HTML', extension: 'html' },
   { id: 'css', label: 'CSS', extension: 'css' },
+  { id: 'plaintext', label: 'Plain Text', extension: 'txt' },
 ];
 
 export const FONT_SIZE_RANGE = {
