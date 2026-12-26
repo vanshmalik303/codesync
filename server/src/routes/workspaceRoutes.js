@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import * as workspaceController from '../controllers/workspaceController.js';
+
+const router = Router();
+
+router.post('/', workspaceController.createWorkspace);
+router.get('/:workspaceId', workspaceController.getWorkspace);
+router.post('/:workspaceId/files', workspaceController.createFile);
+router.patch('/:workspaceId/files/:fileId', workspaceController.updateFile);
+router.delete('/:workspaceId/files/:fileId', workspaceController.deleteFile);
+
+export default router;
