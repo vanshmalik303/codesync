@@ -4,13 +4,13 @@ A real-time collaborative code editor built step by step.
 
 ## Project Structure
 
-- `client/` — React frontend powered by Vite
-- `server/` — Node.js + Express backend API
+- `client/` — React frontend powered by Vite + Monaco Editor
+- `server/` — Node.js + Express backend REST API (in-memory store for now)
 
 ## Prerequisites
 
 - **Node.js** (v18 or newer, LTS recommended) and **npm**
-- **Git** (on macOS, install Xcode Command Line Tools via `xcode-select --install`)
+- **Git**
 
 ## Setup & Running Locally
 
@@ -24,12 +24,6 @@ npm run dev
 
 The server runs on `http://localhost:5001`.
 
-Test the health endpoint:
-
-```bash
-curl http://localhost:5001/health
-```
-
 ### 2. Start the Frontend (`client`)
 
 Open a second terminal:
@@ -41,3 +35,52 @@ npm run dev
 ```
 
 The Vite dev server runs on `http://localhost:5173`.
+
+---
+
+## REST API Documentation
+
+Base URL: `http://localhost:5001`
+
+All responses follow a consistent JSON envelope:
+- **Success:** `{ "success": true, "data": ... }`
+- **Error:** `{ "success": false, "error": { "message": "...", "statusCode": 400 } }`
+
+### Endpoints
+
+| Method | Path | Description | Success Code |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Check server health | `200` |
+| `POST` | `/api/workspaces` | Create a new workspace | `201` |
+| `GET` | `/api/workspaces/:workspaceId` | Fetch a workspace and its files | `200` |
+| `POST` | `/api/workspaces/:workspaceId/files` | Create a file inside a workspace | `201` |
+| `PATCH` | `/api/workspaces/:workspaceId/files/:fileId` | Update a file's name, language, or content | `200` |
+| `DELETE` | `/api/workspaces/:workspaceId/files/:fileId` | Delete a file from a workspace | `200` |
+
+### `curl` Examples
+
+```bash
+# 1. Health check
+curl -i http://localhost:5001/health
+
+# 2. Create a workspace
+curl -i -X POST http://localhost:5001/api/workspaces \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Demo Workspace"}'
+
+# 3. Get a workspace by ID
+curl -i http://localhost:5001/api/workspaces/<WORKSPACE_ID>
+
+# 4. Create a file inside a workspace
+curl -i -X POST http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files \
+  -H "Content-Type: application/json" \
+  -d '{"name":"app.py","content":"print(\"hello\")"}'
+
+# 5. Update a file (partial update)
+curl -i -X PATCH http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files/<FILE_ID> \
+  -H "Content-Type: application/json" \
+  -d '{"content":"print(\"updated\")"}'
+
+# 6. Delete a file
+curl -i -X DELETE http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files/<FILE_ID>
+```

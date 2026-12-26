@@ -21,7 +21,29 @@ function detectLanguage(filename) {
   return EXTENSION_TO_LANGUAGE[parts[parts.length - 1]] || 'plaintext';
 }
 
+function ensurePlainObject(body) {
+  if (body === undefined || body === null) return {};
+  if (typeof body !== 'object' || Array.isArray(body)) {
+    throw new AppError('Request body must be a JSON object.', 400);
+  }
+  return body;
+}
+
+function validateFileNameOrThrow(rawName) {
+  if (typeof rawName !== 'string' || !rawName.trim()) {
+    throw new AppError('File name is required and cannot be empty.', 400);
+  }
+  const trimmed = rawName.trim();
+  if (/[\\/]/.test(trimmed)) {
+    throw new AppError('File name cannot contain slashes.', 400);
+  }
+  return trimmed;
+}
+
 function getWorkspaceOrThrow(workspaceId) {
+  if (typeof workspaceId !== 'string' || !workspaceId.trim()) {
+    throw new AppError('Workspace ID is required.', 400);
+  }
   const workspace = workspaces.get(workspaceId);
   if (!workspace) {
     throw new AppError(`Workspace "${workspaceId}" not found.`, 404);
@@ -29,11 +51,18 @@ function getWorkspaceOrThrow(workspaceId) {
   return workspace;
 }
 
-export function createWorkspace({ name } = {}) {
-  const trimmedName =
-    typeof name === 'string' ? name.trim() : 'Untitled Workspace';
+export function createWorkspace(rawBody) {
+  const body = ensurePlainObject(rawBody);
+  const { name } = body;
 
-  if (typeof name === 'string' && !trimmedName) {
+  if (name !== undefined && typeof name !== 'string') {
+    throw new AppError('Workspace name must be a string.', 400);
+  }
+
+  const trimmedName =
+    name === undefined ? 'Untitled Workspace' : name.trim();
+
+  if (!trimmedName) {
     throw new AppError('Workspace name cannot be empty.', 400);
   }
 
@@ -61,14 +90,24 @@ export function getWorkspaceById(workspaceId) {
   return getWorkspaceOrThrow(workspaceId);
 }
 
-export function createFile(workspaceId, { name, language, content } = {}) {
+export function createFile(workspaceId, rawBody) {
   const workspace = getWorkspaceOrThrow(workspaceId);
+  const body = ensurePlainObject(rawBody);
+  const { name, language, content } = body;
 
-  if (typeof name !== 'string' || !name.trim()) {
-    throw new AppError('File name is required.', 400);
+  const normalizedName = validateFileNameOrThrow(name);
+
+  if (
+    language !== undefined &&
+    (typeof language !== 'string' || !language.trim())
+  ) {
+    throw new AppError('Language must be a non-empty string.', 400);
   }
 
-  const normalizedName = name.trim();
+  if (content !== undefined && typeof content !== 'string') {
+    throw new AppError('File content must be a string.', 400);
+  }
+
   const duplicate = workspace.files.some(
     (file) => file.name.toLowerCase() === normalizedName.toLowerCase()
   );
@@ -84,10 +123,10 @@ export function createFile(workspaceId, { name, language, content } = {}) {
     id: `file-${crypto.randomUUID()}`,
     name: normalizedName,
     language:
-      typeof language === 'string' && language.trim()
+      language !== undefined
         ? language.trim()
         : detectLanguage(normalizedName),
-    content: typeof content === 'string' ? content : '',
+    content: content !== undefined ? content : '',
     updatedAt: new Date().toISOString(),
   };
 
@@ -95,23 +134,36 @@ export function createFile(workspaceId, { name, language, content } = {}) {
   return newFile;
 }
 
-export function updateFile(workspaceId, fileId, updates = {}) {
+export function updateFile(workspaceId, fileId, rawBody) {
   const workspace = getWorkspaceOrThrow(workspaceId);
-  const fileIndex = workspace.files.findIndex((file) => file.id === fileId);
+  const updates = ensurePlainObject(rawBody);
 
+  // Scoped lookup ensures the file belongs to this specific workspace.
+  const fileIndex = workspace.files.findIndex((file) => file.id === fileId);
   if (fileIndex === -1) {
-    throw new AppError(`File "${fileId}" not found.`, 404);
+    throw new AppError(
+      `File "${fileId}" not found in workspace "${workspaceId}".`,
+      404
+    );
+  }
+
+  const hasAnyField =
+    updates.name !== undefined ||
+    updates.language !== undefined ||
+    updates.content !== undefined;
+
+  if (!hasAnyField) {
+    throw new AppError(
+      'At least one field (name, language, or content) is required to update a file.',
+      400
+    );
   }
 
   const existing = workspace.files[fileIndex];
   let nextName = existing.name;
 
   if (updates.name !== undefined) {
-    if (typeof updates.name !== 'string' || !updates.name.trim()) {
-      throw new AppError('File name cannot be empty.', 400);
-    }
-
-    const trimmedName = updates.name.trim();
+    const trimmedName = validateFileNameOrThrow(updates.name);
     const duplicate = workspace.files.some(
       (file) =>
         file.id !== fileId &&
@@ -128,19 +180,22 @@ export function updateFile(workspaceId, fileId, updates = {}) {
     nextName = trimmedName;
   }
 
-  const nextContent =
-    updates.content !== undefined
-      ? typeof updates.content === 'string'
-        ? updates.content
-        : existing.content
-      : existing.content;
-
   if (updates.content !== undefined && typeof updates.content !== 'string') {
     throw new AppError('File content must be a string.', 400);
   }
 
+  if (
+    updates.language !== undefined &&
+    (typeof updates.language !== 'string' || !updates.language.trim())
+  ) {
+    throw new AppError('Language must be a non-empty string.', 400);
+  }
+
+  const nextContent =
+    updates.content !== undefined ? updates.content : existing.content;
+
   const nextLanguage =
-    typeof updates.language === 'string' && updates.language.trim()
+    updates.language !== undefined
       ? updates.language.trim()
       : updates.name !== undefined
         ? detectLanguage(nextName)
@@ -160,10 +215,14 @@ export function updateFile(workspaceId, fileId, updates = {}) {
 
 export function deleteFile(workspaceId, fileId) {
   const workspace = getWorkspaceOrThrow(workspaceId);
-  const fileIndex = workspace.files.findIndex((file) => file.id === fileId);
 
+  // Scoped lookup ensures a file from another workspace cannot be deleted here.
+  const fileIndex = workspace.files.findIndex((file) => file.id === fileId);
   if (fileIndex === -1) {
-    throw new AppError(`File "${fileId}" not found.`, 404);
+    throw new AppError(
+      `File "${fileId}" not found in workspace "${workspaceId}".`,
+      404
+    );
   }
 
   workspace.files.splice(fileIndex, 1);
