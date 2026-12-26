@@ -115,3 +115,34 @@ npm test
 3. **WebSocket Connection Abuse:** `yjsServer.js` and `wsServer.js` enforce per-frame `maxPayload` caps (`1 MB` / `64 KB`), but lack connection rate-limiting, per-IP socket limits, and idle timeouts.
 4. **Database Access Boundaries:** Prisma runs strictly on the server (never in React), and `PATCH` rejects REST `content` overwrites, but production needs per-user row-level authorization before DB queries execute.
 5. **Production Secret Management:** `.env` is gitignored locally; production deployments must inject `DATABASE_URL` and `CLIENT_URL` via a secure secret manager (never committed to Git).
+
+---
+
+## Production Deployment Guide (Free-Tier Compatible)
+
+CodeSync uses a **3-part deployment**:
+1. **PostgreSQL** on **Neon** (free persistent Postgres with TLS)
+2. **Backend (`server/`)** on **Render Web Service** (persistent Node.js + `WSS` WebSockets)
+3. **Frontend (`client/`)** on **Vercel** (static Vite SPA over `HTTPS`)
+
+### Step 1: Database (Neon)
+1. Create a free PostgreSQL project on [neon.tech](https://neon.tech) and copy the connection string (`?sslmode=require`).
+2. Never use `prisma migrate dev` in production — the backend build runs `npm run prisma:deploy` (`prisma migrate deploy`) automatically.
+
+### Step 2: Backend (Render)
+1. Connect your GitHub repo to [render.com](https://render.com) using the root `render.yaml` (or create a Web Service with `Root Directory: server`, `Build Command: npm install && npm run build && npm run prisma:deploy`, `Start Command: npm start`, `Health Check Path: /health`).
+2. Set `DATABASE_URL` (from Neon) and `CLIENT_URL` (your Vercel URL, e.g. `https://codesync.vercel.app`) in Render's Environment Variables.
+3. Verify `https://<your-render-url>/health` returns HTTP `200`.
+
+### Step 3: Frontend (Vercel)
+1. Import the repo in [vercel.com](https://vercel.com) with `Root Directory: client`, `Build Command: npm run build`, `Output Directory: dist`.
+2. Set these **build-time** Environment Variables in Vercel (must use `https://` and `wss://`):
+   - `VITE_API_BASE_URL=https://<your-render-url>`
+   - `VITE_WS_URL=wss://<your-render-url>/ws`
+   - `VITE_YJS_WS_URL=wss://<your-render-url>/yjs`
+3. Deploy and test creating a workspace, copying the share link (`?workspace=...#key=...`), and editing across two browsers.
+
+### Rollback Considerations
+- **Frontend:** In Vercel, click **Rollback** on any previous deployment (instant CDN switch).
+- **Backend:** In Render, redeploy the previous working commit.
+- **Database:** Prisma `migrate deploy` is forward-only — always test migrations locally first and back up Neon before destructive schema changes.

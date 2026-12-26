@@ -30,6 +30,7 @@ export function createApp() {
         }
         callback(new Error(`Origin "${origin}" is not allowed by CORS.`));
       },
+      allowedHeaders: ['Content-Type', 'x-workspace-key'],
     })
   );
 

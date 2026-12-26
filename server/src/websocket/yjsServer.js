@@ -4,6 +4,7 @@ import * as awarenessProtocol from 'y-protocols/awareness';
 import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import {
+  authorizeYjsRoom,
   loadOrInitializeYDoc,
   parseRoomName,
   persistYDoc,
@@ -255,13 +256,25 @@ export function createYjsWebSocketServer() {
     maxPayload: 1024 * 1024, // 1 MB cap per WebSocket frame
   });
 
-  wss.on('connection', (ws, req) => {
-    const urlPath = req.url || '/';
-    const rawRoom = urlPath.replace(/^\/yjs\/?/, '').split('?')[0];
+  wss.on('connection', async (ws, req) => {
+    const parsedUrl = new URL(req.url || '/', 'http://localhost');
+    const rawRoom = parsedUrl.pathname.replace(/^\/yjs\/?/, '');
     const roomName = decodeURIComponent(rawRoom || '').trim();
+    const accessKey = parsedUrl.searchParams.get('key') || '';
 
     if (!parseRoomName(roomName)) {
       ws.close(1008, 'Invalid document room name. Expected workspaceId:fileId.');
+      return;
+    }
+
+    try {
+      const authorized = await authorizeYjsRoom(roomName, accessKey);
+      if (!authorized) {
+        ws.close(1008, 'Unauthorized workspace access.');
+        return;
+      }
+    } catch {
+      ws.close(1011, 'Authorization check failed.');
       return;
     }
 

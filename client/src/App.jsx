@@ -18,6 +18,12 @@ import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
 
 const WORKSPACE_ID_STORAGE_KEY = 'codesync_workspace_id';
+const WORKSPACE_KEY_STORAGE_KEY = 'codesync_workspace_key';
+
+function getKeyFromUrlHash() {
+  const hash = window.location.hash.replace(/^#/, '');
+  return new URLSearchParams(hash).get('key');
+}
 
 function App() {
   const [activePanel, setActivePanel] = useState('explorer');
@@ -48,19 +54,25 @@ function App() {
     saveEditorSettings(editorSettings);
   }, [editorSettings]);
 
-  function applyLoadedWorkspace(loadedWorkspace) {
+  function applyLoadedWorkspace(loadedWorkspace, key) {
     const loadedFiles = loadedWorkspace.files || [];
     const firstFileId = loadedFiles[0]?.id ?? null;
 
-    setWorkspace({ id: loadedWorkspace.id, name: loadedWorkspace.name });
+    setWorkspace({
+      id: loadedWorkspace.id,
+      name: loadedWorkspace.name,
+      accessKey: key,
+    });
     setFiles(loadedFiles);
     setOpenFileIds(firstFileId ? [firstFileId] : []);
     setActiveFileId(firstFileId);
     window.localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, loadedWorkspace.id);
+    window.localStorage.setItem(WORKSPACE_KEY_STORAGE_KEY, key);
 
-    // Keep ?workspace=<id> in the URL so the workspace link can be copied and shared.
+    // Keep workspace ID + #key fragment in URL so links can be shared securely.
     const url = new URL(window.location.href);
     url.searchParams.set('workspace', loadedWorkspace.id);
+    url.hash = `key=${encodeURIComponent(key)}`;
     window.history.replaceState(null, '', url.toString());
   }
 
@@ -72,25 +84,31 @@ function App() {
       const urlWorkspaceId = new URLSearchParams(window.location.search).get(
         'workspace'
       );
+      const urlKey = getKeyFromUrlHash();
       const savedId =
         urlWorkspaceId ||
         window.localStorage.getItem(WORKSPACE_ID_STORAGE_KEY);
-      let loaded = null;
+      const savedKey =
+        urlKey || window.localStorage.getItem(WORKSPACE_KEY_STORAGE_KEY);
 
-      if (savedId) {
+      let loaded = null;
+      let activeKey = savedKey;
+
+      if (savedId && savedKey) {
         try {
-          loaded = await workspaceApi.getWorkspace(savedId);
+          loaded = await workspaceApi.getWorkspace(savedId, savedKey);
         } catch (err) {
-          // If the saved/URL workspace no longer exists (404), create a fresh one.
+          // If the workspace doesn't exist (404) or key is invalid (401/403), fall through only on 404.
           if (err.status !== 404) throw err;
         }
       }
 
       if (!loaded) {
         loaded = await workspaceApi.createWorkspace('CodeSync Workspace');
+        activeKey = loaded.accessKey;
       }
 
-      applyLoadedWorkspace(loaded);
+      applyLoadedWorkspace(loaded, activeKey);
     } catch (err) {
       setApiError(err.message);
     } finally {
@@ -133,7 +151,7 @@ function App() {
     setApiError(null);
     try {
       const created = await workspaceApi.createWorkspace('CodeSync Workspace');
-      applyLoadedWorkspace(created);
+      applyLoadedWorkspace(created, created.accessKey);
     } catch (err) {
       setApiError(err.message);
     } finally {
@@ -172,11 +190,15 @@ function App() {
     }
 
     try {
-      const createdFile = await workspaceApi.createFile(workspace.id, {
-        name: check.normalizedName,
-        language: detectLanguageFromFilename(check.normalizedName),
-        content: '',
-      });
+      const createdFile = await workspaceApi.createFile(
+        workspace.id,
+        {
+          name: check.normalizedName,
+          language: detectLanguageFromFilename(check.normalizedName),
+          content: '',
+        },
+        workspace.accessKey
+      );
 
       setFiles((prevFiles) => [...prevFiles, createdFile]);
       setOpenFileIds((prevIds) => [...prevIds, createdFile.id]);
@@ -198,10 +220,15 @@ function App() {
     }
 
     try {
-      const updatedFile = await workspaceApi.updateFile(workspace.id, fileId, {
-        name: check.normalizedName,
-        language: detectLanguageFromFilename(check.normalizedName),
-      });
+      const updatedFile = await workspaceApi.updateFile(
+        workspace.id,
+        fileId,
+        {
+          name: check.normalizedName,
+          language: detectLanguageFromFilename(check.normalizedName),
+        },
+        workspace.accessKey
+      );
 
       setFiles((prevFiles) =>
         prevFiles.map((file) => (file.id === fileId ? updatedFile : file))
@@ -216,7 +243,7 @@ function App() {
     if (!workspace) return;
 
     try {
-      await workspaceApi.deleteFile(workspace.id, fileId);
+      await workspaceApi.deleteFile(workspace.id, fileId, workspace.accessKey);
 
       const remainingFiles = files.filter((file) => file.id !== fileId);
       const closedTabIndex = openFileIds.indexOf(fileId);
@@ -326,6 +353,7 @@ function App() {
     <div className={`editor-shell ${isSidebarOpen ? '' : 'is-sidebar-closed'}`}>
       <TopBar
         workspaceId={workspace?.id}
+        workspaceKey={workspace?.accessKey}
         workspaceName={workspace?.name}
         collaborators={collaborators}
         theme={editorSettings.theme}
@@ -360,6 +388,7 @@ function App() {
       />
       <EditorPanel
         workspaceId={workspace?.id}
+        workspaceKey={workspace?.accessKey}
         openFiles={openFiles}
         activeFile={activeFile}
         hasFiles={files.length > 0}

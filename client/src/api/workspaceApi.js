@@ -3,7 +3,7 @@ const API_BASE_URL =
 const REQUEST_TIMEOUT_MS = 10000;
 
 async function request(path, options = {}) {
-  const { body, headers, ...rest } = options;
+  const { body, headers, accessKey, ...rest } = options;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -14,6 +14,7 @@ async function request(path, options = {}) {
       signal: controller.signal,
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(accessKey ? { 'x-workspace-key': accessKey } : {}),
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -59,26 +60,29 @@ export function createWorkspace(name) {
   });
 }
 
-export function getWorkspace(workspaceId) {
-  return request(`/api/workspaces/${workspaceId}`);
+export function getWorkspace(workspaceId, accessKey) {
+  return request(`/api/workspaces/${workspaceId}`, { accessKey });
 }
 
-export function createFile(workspaceId, fileData) {
+export function createFile(workspaceId, fileData, accessKey) {
   return request(`/api/workspaces/${workspaceId}/files`, {
     method: 'POST',
     body: fileData,
+    accessKey,
   });
 }
 
-export function updateFile(workspaceId, fileId, updates) {
+export function updateFile(workspaceId, fileId, updates, accessKey) {
   return request(`/api/workspaces/${workspaceId}/files/${fileId}`, {
     method: 'PATCH',
     body: updates,
+    accessKey,
   });
 }
 
-export function deleteFile(workspaceId, fileId) {
+export function deleteFile(workspaceId, fileId, accessKey) {
   return request(`/api/workspaces/${workspaceId}/files/${fileId}`, {
     method: 'DELETE',
+    accessKey,
   });
 }

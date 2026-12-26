@@ -56,6 +56,7 @@ function buildRemoteCursorCss(collaborators) {
 
 function CodeEditor({
   workspaceId,
+  workspaceKey,
   fileId,
   settings,
   currentUser,
@@ -84,7 +85,9 @@ function CodeEditor({
 
   useEffect(() => {
     const editor = editorRef.current;
-    if (!isEditorMounted || !editor || !workspaceId || !fileId) return;
+    if (!isEditorMounted || !editor || !workspaceId || !workspaceKey || !fileId) {
+      return;
+    }
 
     const model = editor.getModel();
     if (!model) return;
@@ -93,7 +96,9 @@ function CodeEditor({
     const roomName = `${workspaceId}:${fileId}`;
     const doc = new Y.Doc();
     const yText = doc.getText('monaco');
-    const provider = new WebsocketProvider(YJS_WS_URL, roomName, doc);
+    const provider = new WebsocketProvider(YJS_WS_URL, roomName, doc, {
+      params: { key: workspaceKey },
+    });
     providerRef.current = provider;
 
     // Publish local user's temporary display name and color to Yjs awareness.
@@ -168,7 +173,7 @@ function CodeEditor({
       onCollaboratorsChangeRef.current?.([]);
       onStatusChangeRef.current?.({ status: 'disconnected', synced: false });
     };
-  }, [isEditorMounted, workspaceId, fileId]);
+  }, [isEditorMounted, workspaceId, workspaceKey, fileId]);
 
   // Update awareness immediately if the user edits their display name.
   useEffect(() => {

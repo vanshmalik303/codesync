@@ -8,11 +8,12 @@ datasource db {
 }
 
 model Workspace {
-  id        String   @id @default(uuid())
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  files     File[]
+  id            String   @id @default(uuid())
+  name          String
+  accessKeyHash String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  files         File[]
 }
 
 model File {

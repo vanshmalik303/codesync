@@ -4,6 +4,7 @@ import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
 function EditorPanel({
   workspaceId,
+  workspaceKey,
   openFiles,
   activeFile,
   hasFiles,
@@ -120,6 +121,7 @@ function EditorPanel({
         <div className="editor-panel__body">
           <CodeEditor
             workspaceId={workspaceId}
+            workspaceKey={workspaceKey}
             fileId={activeFile.id}
             settings={{ ...settings, language: activeFile.language }}
             currentUser={currentUser}

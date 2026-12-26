@@ -1,5 +1,10 @@
 import prisma from '../lib/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
+import {
+  generateAccessKey,
+  hashAccessKey,
+  verifyAccessKey,
+} from '../utils/accessKey.js';
 
 const EXTENSION_TO_LANGUAGE = {
   js: 'javascript',
@@ -45,14 +50,20 @@ function validateIdentifierOrThrow(id, label) {
   return id.trim();
 }
 
-async function ensureWorkspaceExists(workspaceId) {
+async function ensureWorkspaceAuthorized(workspaceId, accessKey) {
   const validId = validateIdentifierOrThrow(workspaceId, 'workspace ID');
   const workspace = await prisma.workspace.findUnique({
     where: { id: validId },
-    select: { id: true },
+    select: { id: true, accessKeyHash: true },
   });
   if (!workspace) {
     throw new AppError(`Workspace "${validId}" not found.`, 404);
+  }
+  if (typeof accessKey !== 'string' || !accessKey.trim()) {
+    throw new AppError('Workspace access key is required.', 401);
+  }
+  if (!verifyAccessKey(accessKey, workspace.accessKeyHash)) {
+    throw new AppError('Invalid workspace access key.', 403);
   }
   return validId;
 }
@@ -70,9 +81,11 @@ export async function createWorkspace(rawBody) {
     throw new AppError('Workspace name cannot be empty.', 400);
   }
 
-  return prisma.workspace.create({
+  const accessKey = generateAccessKey();
+  const created = await prisma.workspace.create({
     data: {
       name: trimmedName,
+      accessKeyHash: hashAccessKey(accessKey),
       files: {
         create: [
           {
@@ -89,9 +102,12 @@ export async function createWorkspace(rawBody) {
       },
     },
   });
+
+  const { accessKeyHash: _hash, ...safeWorkspace } = created;
+  return { ...safeWorkspace, accessKey };
 }
 
-export async function getWorkspaceById(workspaceId) {
+export async function getWorkspaceById(workspaceId, accessKey) {
   const validId = validateIdentifierOrThrow(workspaceId, 'workspace ID');
 
   const workspace = await prisma.workspace.findUnique({
@@ -107,11 +123,22 @@ export async function getWorkspaceById(workspaceId) {
     throw new AppError(`Workspace "${validId}" not found.`, 404);
   }
 
-  return workspace;
+  if (typeof accessKey !== 'string' || !accessKey.trim()) {
+    throw new AppError('Workspace access key is required.', 401);
+  }
+  if (!verifyAccessKey(accessKey, workspace.accessKeyHash)) {
+    throw new AppError('Invalid workspace access key.', 403);
+  }
+
+  const { accessKeyHash: _hash, ...safeWorkspace } = workspace;
+  return safeWorkspace;
 }
 
-export async function createFile(workspaceId, rawBody) {
-  await ensureWorkspaceExists(workspaceId);
+export async function createFile(workspaceId, rawBody, accessKey) {
+  const validWorkspaceId = await ensureWorkspaceAuthorized(
+    workspaceId,
+    accessKey
+  );
   const body = ensurePlainObject(rawBody);
   const { name, language, content } = body;
 
@@ -130,7 +157,7 @@ export async function createFile(workspaceId, rawBody) {
 
   const existingDuplicate = await prisma.file.findFirst({
     where: {
-      workspaceId,
+      workspaceId: validWorkspaceId,
       name: {
         equals: normalizedName,
         mode: 'insensitive',
@@ -148,7 +175,7 @@ export async function createFile(workspaceId, rawBody) {
 
   return prisma.file.create({
     data: {
-      workspaceId,
+      workspaceId: validWorkspaceId,
       name: normalizedName,
       language:
         language !== undefined
@@ -159,8 +186,11 @@ export async function createFile(workspaceId, rawBody) {
   });
 }
 
-export async function updateFile(workspaceId, fileId, rawBody) {
-  const validWorkspaceId = await ensureWorkspaceExists(workspaceId);
+export async function updateFile(workspaceId, fileId, rawBody, accessKey) {
+  const validWorkspaceId = await ensureWorkspaceAuthorized(
+    workspaceId,
+    accessKey
+  );
   const validFileId = validateIdentifierOrThrow(fileId, 'file ID');
   const updates = ensurePlainObject(rawBody);
 
@@ -243,8 +273,11 @@ export async function updateFile(workspaceId, fileId, rawBody) {
   });
 }
 
-export async function deleteFile(workspaceId, fileId) {
-  const validWorkspaceId = await ensureWorkspaceExists(workspaceId);
+export async function deleteFile(workspaceId, fileId, accessKey) {
+  const validWorkspaceId = await ensureWorkspaceAuthorized(
+    workspaceId,
+    accessKey
+  );
   const validFileId = validateIdentifierOrThrow(fileId, 'file ID');
 
   // Scoped lookup guarantees a file from another workspace cannot be deleted here.

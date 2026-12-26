@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 function TopBar({
   workspaceId,
+  workspaceKey,
   workspaceName,
   collaborators,
   theme,
@@ -14,10 +15,10 @@ function TopBar({
   const [copied, setCopied] = useState(false);
 
   async function handleCopyLink() {
-    if (!workspaceId) return;
+    if (!workspaceId || !workspaceKey) return;
     const shareUrl = `${window.location.origin}/?workspace=${encodeURIComponent(
       workspaceId
-    )}`;
+    )}#key=${encodeURIComponent(workspaceKey)}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
