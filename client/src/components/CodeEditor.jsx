@@ -34,7 +34,6 @@ function buildRemoteCursorCss(collaborators) {
 function CodeEditor({
   workspaceId,
   fileId,
-  initialContent,
   settings,
   currentUser,
   onSyncContent,
@@ -43,7 +42,6 @@ function CodeEditor({
 }) {
   const editorRef = useRef(null);
   const providerRef = useRef(null);
-  const initialContentRef = useRef(initialContent);
   const currentUserRef = useRef(currentUser);
   const onSyncContentRef = useRef(onSyncContent);
   const onStatusChangeRef = useRef(onCollabStatusChange);
@@ -51,7 +49,6 @@ function CodeEditor({
 
   const [isEditorMounted, setIsEditorMounted] = useState(false);
 
-  initialContentRef.current = initialContent;
   currentUserRef.current = currentUser;
   onSyncContentRef.current = onSyncContent;
   onStatusChangeRef.current = onCollabStatusChange;
@@ -113,10 +110,7 @@ function CodeEditor({
     };
 
     const handleSync = (isSynced) => {
-      // Seed initial content ONLY after initial sync completes and if room is still empty.
-      if (isSynced && yText.length === 0 && initialContentRef.current) {
-        yText.insert(0, initialContentRef.current);
-      }
+      // Server initializes Y.Doc from PostgreSQL; client never inserts initialContent.
       onStatusChangeRef.current?.({
         status: provider.wsconnected ? 'connected' : 'disconnected',
         synced: isSynced,

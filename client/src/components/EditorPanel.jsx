@@ -81,7 +81,6 @@ function EditorPanel({
           <CodeEditor
             workspaceId={workspaceId}
             fileId={activeFile.id}
-            initialContent={activeFile.content}
             settings={{ ...settings, language: activeFile.language }}
             currentUser={currentUser}
             onSyncContent={onSyncContent}

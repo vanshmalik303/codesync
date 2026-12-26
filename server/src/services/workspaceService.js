@@ -169,14 +169,20 @@ export async function updateFile(workspaceId, fileId, rawBody) {
     );
   }
 
+  // Yjs WebSocket persistence is the single authoritative writer for file content.
+  if (updates.content !== undefined) {
+    throw new AppError(
+      'File content is managed via real-time collaboration and cannot be overwritten via REST.',
+      400
+    );
+  }
+
   const hasAnyField =
-    updates.name !== undefined ||
-    updates.language !== undefined ||
-    updates.content !== undefined;
+    updates.name !== undefined || updates.language !== undefined;
 
   if (!hasAnyField) {
     throw new AppError(
-      'At least one field (name, language, or content) is required to update a file.',
+      'At least one metadata field (name or language) is required to update a file.',
       400
     );
   }
@@ -207,19 +213,12 @@ export async function updateFile(workspaceId, fileId, rawBody) {
     nextName = trimmedName;
   }
 
-  if (updates.content !== undefined && typeof updates.content !== 'string') {
-    throw new AppError('File content must be a string.', 400);
-  }
-
   if (
     updates.language !== undefined &&
     (typeof updates.language !== 'string' || !updates.language.trim())
   ) {
     throw new AppError('Language must be a non-empty string.', 400);
   }
-
-  const nextContent =
-    updates.content !== undefined ? updates.content : existing.content;
 
   const nextLanguage =
     updates.language !== undefined
@@ -233,7 +232,6 @@ export async function updateFile(workspaceId, fileId, rawBody) {
     data: {
       name: nextName,
       language: nextLanguage,
-      content: nextContent,
     },
   });
 }

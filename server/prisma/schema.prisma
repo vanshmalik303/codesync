@@ -16,16 +16,26 @@ model Workspace {
 }
 
 model File {
-  id          String    @id @default(uuid())
-  workspaceId String
-  name        String
-  language    String
-  content     String    @default("")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id                    String                 @id @default(uuid())
+  workspaceId           String
+  name                  String
+  language              String
+  content               String                 @default("")
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  collaborativeDocument CollaborativeDocument?
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   // Database-level guarantee: no two files in the same workspace can share a name.
   @@unique([workspaceId, name])
+}
+
+model CollaborativeDocument {
+  id        String   @id @default(uuid())
+  fileId    String   @unique
+  state     Bytes
+  updatedAt DateTime @updatedAt
+
+  file File @relation(fields: [fileId], references: [id], onDelete: Cascade)
 }
