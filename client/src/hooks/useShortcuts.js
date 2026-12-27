@@ -15,7 +15,10 @@ export function useShortcuts(shortcuts) {
         event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
       if (!isOnlyAlt || TYPING_FIELDS.includes(event.target?.tagName)) return;
 
-      const runShortcut = shortcuts[event.key.toLowerCase()];
+      // On a Mac, Option + N types a symbol, so event.key is not "n".
+      // event.code is always the key itself, for example "KeyN".
+      const letter = event.code.replace('Key', '').toLowerCase();
+      const runShortcut = shortcuts[letter];
       if (runShortcut) {
         event.preventDefault();
         runShortcut();
