@@ -1,148 +1,187 @@
 # CodeSync
 
-A real-time collaborative code editor built step by step.
+**Write code together in the browser.** Share one link, open the same file, and see each other type live.
 
-## Project Structure
+**[Try it live](https://codesync-sigma-five.vercel.app)**: continue as a guest with just a name, no account needed.
 
-- `client/` — React frontend powered by Vite + Monaco Editor
-- `server/` — Node.js + Express backend REST API (in-memory store for now)
+> The server runs on a free plan and sleeps when nobody uses it. The first visit can take up to a minute.
 
-## Prerequisites
+<!-- Screenshot: save a picture as docs/screenshot.png, then remove the arrows around the next line.
+![Two people editing the same file in CodeSync](docs/screenshot.png)
+-->
 
-- **Node.js** (v18 or newer, LTS recommended) and **npm**
-- **Git**
+## Features
 
-## Setup & Running Locally
+- **Live editing:** several people can type in the same file, with named cursors.
+- **No lost edits:** if two people type at once, their changes are merged.
+- **Shared file list:** new, renamed and deleted files appear for everyone.
+- **Folders:** name a file `src/app.js` and it goes in a `src` folder.
+- **Import a folder:** bring in a project from your computer. Secret files such as `.env` are skipped.
+- **Download as ZIP:** take the finished project home.
+- **GitHub login or guest access**
+- **Light and dark themes**
 
-### 1. Start the Backend (`server`)
+## Built with
+
+| Part | Tools |
+| :--- | :--- |
+| Frontend | React, Vite, Monaco Editor (the editor inside VS Code) |
+| Live editing | Yjs, WebSockets |
+| Backend | Node.js, Express |
+| Database | PostgreSQL, Prisma |
+| Tests | Vitest, Supertest |
+| Hosting | Vercel (frontend), Render (backend), Neon (database) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Browser A] <-->|live edits| S[Node.js server]
+    B[Browser B] <-->|live edits| S
+    S <-->|saves code| D[(PostgreSQL)]
+```
+
+1. Each browser keeps its own copy of the open file, so typing feels instant.
+2. Every change goes to the server over a WebSocket, a connection that stays open both ways.
+3. The server passes the change to everyone else in that file.
+4. About one second after people stop typing, the server saves the file to PostgreSQL.
+
+**Why Yjs?** It is a CRDT, a data structure that merges changes in any order and still gives everyone the same result. Nobody has to lock a file or fix conflicts by hand.
+
+The server uses two WebSocket paths:
+
+- `/yjs` carries the edits and cursors for one file.
+- `/ws` tells people when the list of files changes.
+
+## Problems solved along the way
+
+- **Files sometimes opened blank.** The browser asked for the file while the server was still checking the access key, so the request was lost. The server now pauses the connection until the check is done.
+- **Switching files disconnected people.** The new file tried to use the old file's closed editor. Each file now gets its own editor and connection.
+- **Creating a file took about 4 seconds.** Every action asked the database the same questions again. Remembering logins and workspace keys cut it to about 0.7 seconds.
+- **The page downloaded the code editor twice.** Sharing one copy cut the main script from 832 KB to about 92 KB.
+
+## Security
+
+- Login cookies cannot be read by scripts, and only a hash of each session is stored.
+- Both the API and the WebSockets check the login **and** the workspace key.
+- The workspace key sits after the `#` in the share link, a part browsers do not send when they load a page.
+
+**Known limits:**
+
+- Anyone who has the share link can edit. There are no view-only links yet, and a link cannot be cancelled.
+- Guest names are not verified.
+- There is no rate limiting yet.
+- Live rooms are kept in memory, so the app runs on one server.
+
+## Run it on your computer
+
+You need **Node.js 22.12 or newer** and a **PostgreSQL** database.
+
+**1. Start the server**
 
 ```bash
 cd server
 npm install
+cp .env.example .env
+```
+
+Put your database address in `server/.env`, then run:
+
+```bash
+npm run build
+npm run prisma:deploy
 npm run dev
 ```
 
-The server runs on `http://localhost:5001`.
-
-### 2. Start the Frontend (`client`)
-
-Open a second terminal:
+**2. Start the client** in a second terminal
 
 ```bash
 cd client
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-The Vite dev server runs on `http://localhost:5173`.
+Open http://localhost:5173 and continue as a guest.
 
----
+**GitHub login (optional):** create an OAuth app in GitHub under Settings → Developer settings. Use the callback URL `http://localhost:5173/api/auth/github/callback`, then add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to `server/.env`.
 
-## REST API Documentation
-
-Base URL: `http://localhost:5001`
-
-All responses follow a consistent JSON envelope:
-- **Success:** `{ "success": true, "data": ... }`
-- **Error:** `{ "success": false, "error": { "message": "...", "statusCode": 400 } }`
-
-### Endpoints
-
-| Method | Path | Description | Success Code |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Check server health | `200` |
-| `POST` | `/api/workspaces` | Create a new workspace | `201` |
-| `GET` | `/api/workspaces/:workspaceId` | Fetch a workspace and its files | `200` |
-| `POST` | `/api/workspaces/:workspaceId/files` | Create a file inside a workspace | `201` |
-| `PATCH` | `/api/workspaces/:workspaceId/files/:fileId` | Update a file's name, language, or content | `200` |
-| `DELETE` | `/api/workspaces/:workspaceId/files/:fileId` | Delete a file from a workspace | `200` |
-
-### `curl` Examples
+## Run the tests
 
 ```bash
-# 1. Health check
-curl -i http://localhost:5001/health
-
-# 2. Create a workspace
-curl -i -X POST http://localhost:5001/api/workspaces \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Demo Workspace"}'
-
-# 3. Get a workspace by ID
-curl -i http://localhost:5001/api/workspaces/<WORKSPACE_ID>
-
-# 4. Create a file inside a workspace
-curl -i -X POST http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files \
-  -H "Content-Type: application/json" \
-  -d '{"name":"app.py","content":"print(\"hello\")"}'
-
-# 5. Update a file (partial update)
-curl -i -X PATCH http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files/<FILE_ID> \
-  -H "Content-Type: application/json" \
-  -d '{"content":"print(\"updated\")"}'
-
-# 6. Delete a file
-curl -i -X DELETE http://localhost:5001/api/workspaces/<WORKSPACE_ID>/files/<FILE_ID>
+cd server && npm test
+cd client && npm test
 ```
 
----
+The server tests use a stand-in for the database, so they never touch real data.
 
-## Automated Tests
+## Project structure
 
-Tests use **Vitest** (client & server) and **Supertest** (backend REST API with an isolated in-memory Prisma test double so the dev/production database is never modified).
-
-### Run Client Tests
-```bash
-cd client
-npm test
+```
+client/src/
+  api/          Calls to the server
+  components/   Everything you see on screen
+  hooks/        Listens for file list changes
+  utils/        Small helpers: folder tree, import, ZIP download
+server/
+  prisma/       Database tables and migrations
+  src/
+    routes/       Which URL runs which function
+    controllers/  Reads the request and sends the answer
+    services/     The rules, and the database calls
+    websocket/    Live editing and file list updates
+  tests/
 ```
 
-### Run Server Tests
-```bash
-cd server
-npm test
-```
+`experiments/` holds an early Yjs test and is not part of the app.
 
----
+## API
 
-## Security & Production Readiness Review
+Every route except the health check and the login routes needs a login. Routes with a workspace ID also need the workspace key in the `x-workspace-key` header.
 
-> [!WARNING]
-> **CodeSync is currently a local development prototype and is NOT ready for public internet deployment** until the items below are addressed:
+| Method | Path | What it does |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Check that the server is running |
+| `GET` | `/api/auth/github/login` | Log in with GitHub |
+| `POST` | `/api/auth/guest` | Continue as a guest |
+| `GET` | `/api/auth/me` | Who is logged in |
+| `POST` | `/api/auth/logout` | Log out |
+| `POST` | `/api/workspaces` | Create a workspace |
+| `GET` | `/api/workspaces/:workspaceId` | Get a workspace and its list of files |
+| `GET` | `/api/workspaces/:workspaceId/files` | Get every file with its code |
+| `POST` | `/api/workspaces/:workspaceId/files` | Create a file |
+| `POST` | `/api/workspaces/:workspaceId/files/import` | Import many files |
+| `PATCH` | `/api/workspaces/:workspaceId/files/:fileId` | Rename a file or change its language |
+| `DELETE` | `/api/workspaces/:workspaceId/files/:fileId` | Delete a file |
 
-1. **Login:** Users log in with GitHub or continue as a guest with only a name. Google login is supported by the server but has no button yet. Every workspace route and WebSocket connection checks the login session.
-2. **Workspace Access:** A logged-in user also needs the workspace key from its share link. There are no per-user roles yet, so anyone logged in with the link can edit.
-3. **WebSocket Connection Abuse:** `yjsServer.js` and `wsServer.js` enforce per-frame `maxPayload` caps (`1 MB` / `64 KB`), but lack connection rate-limiting, per-IP socket limits, and idle timeouts.
-4. **Database Access Boundaries:** Prisma runs strictly on the server (never in React), and `PATCH` rejects REST `content` overwrites, but production needs per-user row-level authorization before DB queries execute.
-5. **Production Secret Management:** `.env` is gitignored locally; production deployments must inject `DATABASE_URL` and `CLIENT_URL` via a secure secret manager (never committed to Git).
+## Deploy your own
 
----
+**Database (Neon):** create a project and copy its connection string.
 
-## Production Deployment Guide (Free-Tier Compatible)
+**Server (Render):** create a Web Service with these settings.
 
-CodeSync uses a **3-part deployment**:
-1. **PostgreSQL** on **Neon** (free persistent Postgres with TLS)
-2. **Backend (`server/`)** on **Render Web Service** (persistent Node.js + `WSS` WebSockets)
-3. **Frontend (`client/`)** on **Vercel** (static Vite SPA over `HTTPS`)
+| Setting | Value |
+| :--- | :--- |
+| Root directory | `server` |
+| Build command | `npm install && npm run build && npm run prisma:deploy` |
+| Start command | `npm start` |
+| `DATABASE_URL` | Your Neon connection string |
+| `CLIENT_URL` | Your Vercel address, with no `/` at the end |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From your GitHub OAuth app |
 
-### Step 1: Database (Neon)
-1. Create a free PostgreSQL project on [neon.tech](https://neon.tech) and copy the connection string (`?sslmode=require`).
-2. Never use `prisma migrate dev` in production — the backend build runs `npm run prisma:deploy` (`prisma migrate deploy`) automatically.
+Do not set `NODE_ENV=production`: the build would skip `prisma` and fail.
 
-### Step 2: Backend (Render)
-1. Connect your GitHub repo to [render.com](https://render.com) using the root `render.yaml` (or create a Web Service with `Root Directory: server`, `Build Command: npm install && npm run build && npm run prisma:deploy`, `Start Command: npm start`, `Health Check Path: /health`).
-2. Set `DATABASE_URL` (from Neon) and `CLIENT_URL` (your Vercel URL, e.g. `https://codesync.vercel.app`) in Render's Environment Variables, plus `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The GitHub callback URL is `<CLIENT_URL>/api/auth/github/callback`.
-3. Verify `https://<your-render-url>/health` returns HTTP `200`.
+**Client (Vercel):** use `client` as the root directory and set these variables.
 
-### Step 3: Frontend (Vercel)
-1. Import the repo in [vercel.com](https://vercel.com) with `Root Directory: client`, `Build Command: npm run build`, `Output Directory: dist`.
-2. Set these **build-time** Environment Variables in Vercel (must use `wss://`):
-   - `VITE_WS_URL=wss://<your-render-url>/ws`
-   - `VITE_YJS_WS_URL=wss://<your-render-url>/yjs`
-3. Set your Render URL in `client/vercel.json`, which forwards `/api` to the backend.
-4. Deploy and test creating a workspace, copying the share link (`?workspace=...#key=...`), and editing across two browsers.
+| Variable | Value |
+| :--- | :--- |
+| `VITE_WS_URL` | `wss://<your-render-address>/ws` |
+| `VITE_YJS_WS_URL` | `wss://<your-render-address>/yjs` |
 
-### Rollback Considerations
-- **Frontend:** In Vercel, click **Rollback** on any previous deployment (instant CDN switch).
-- **Backend:** In Render, redeploy the previous working commit.
-- **Database:** Prisma `migrate deploy` is forward-only — always test migrations locally first and back up Neon before destructive schema changes.
+Then put your Render address in `client/vercel.json`, which forwards `/api` to the server. In your GitHub OAuth app, set the callback URL to `<your-vercel-address>/api/auth/github/callback`.
+
+## What's next
+
+- Accounts that remember your workspaces
+- View-only links
+- Moving the server and database closer to users
