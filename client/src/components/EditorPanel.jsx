@@ -135,6 +135,7 @@ function EditorPanel({
                   workspaceKey={workspaceKey}
                   sessionId={sessionId}
                   fileId={file.id}
+                  previewCode={file.content}
                   isActive={isActive}
                   settings={{ ...settings, language: file.language }}
                   currentUser={currentUser}

@@ -60,6 +60,7 @@ function CodeEditor({
   workspaceKey,
   sessionId,
   fileId,
+  previewCode,
   isActive,
   settings,
   currentUser,
@@ -75,6 +76,8 @@ function CodeEditor({
   const onCollaboratorsChangeRef = useRef(onCollaboratorsChange);
 
   const [isEditorMounted, setIsEditorMounted] = useState(false);
+  // Until the live version arrives we show previewCode, which can be read but not edited.
+  const [isLive, setIsLive] = useState(false);
 
   currentUserRef.current = currentUser;
   onSyncContentRef.current = onSyncContent;
@@ -140,7 +143,20 @@ function CodeEditor({
       });
     };
 
+    let binding = null;
+
     const handleSync = (isSynced) => {
+      // The live version has arrived, so connect it to the editor and allow typing.
+      if (isSynced && !binding) {
+        binding = new MonacoBinding(
+          yText,
+          model,
+          new Set([editor]),
+          provider.awareness
+        );
+        setIsLive(true);
+      }
+
       // Server initializes Y.Doc from PostgreSQL; client never inserts initialContent.
       onStatusChangeRef.current?.({
         status: provider.wsconnected ? 'connected' : 'disconnected',
@@ -153,22 +169,16 @@ function CodeEditor({
     provider.awareness.on('change', syncCollaborators);
     syncCollaborators();
 
-    const binding = new MonacoBinding(
-      yText,
-      model,
-      new Set([editor]),
-      provider.awareness
-    );
-
     return () => {
-      if (onSyncContentRef.current) {
-        onSyncContentRef.current(fileId, yText.toString());
+      if (binding) {
+        onSyncContentRef.current?.(fileId, yText.toString());
+        binding.destroy();
       }
+      setIsLive(false);
       provider.off('status', handleStatus);
       provider.off('sync', handleSync);
       provider.awareness.off('change', syncCollaborators);
       provider.awareness.setLocalState(null);
-      binding.destroy();
       provider.destroy();
       doc.destroy();
       styleEl.remove();
@@ -202,9 +212,11 @@ function CodeEditor({
       theme={`codesync-${settings.theme}`}
       beforeMount={registerEditorThemes}
       path={fileId}
+      defaultValue={previewCode}
       language={settings.language}
       onMount={handleEditorMount}
       options={{
+        readOnly: !isLive,
         lineNumbers: 'on',
         autoIndent: 'full',
         matchBrackets: 'always',

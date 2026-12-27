@@ -221,14 +221,15 @@ function App({ account, onLogOut }) {
     handleCloseTab(fileId);
   }
 
-  // Loads the full list again, in case we missed changes while disconnected.
+  // Loads every file again, in case we missed changes while disconnected.
+  // This includes the code, so a file can be shown the moment someone clicks it.
   async function reloadFiles() {
     try {
-      const latest = await workspaceApi.getWorkspace(
+      const latestFiles = await workspaceApi.getFilesWithCode(
         workspace.id,
         workspace.accessKey
       );
-      setFiles(latest.files);
+      setFiles(latestFiles);
     } catch (err) {
       setApiError(err.message);
     }
