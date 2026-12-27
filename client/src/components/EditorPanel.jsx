@@ -1,11 +1,14 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import CodeEditor from './CodeEditor.jsx';
 import EditorTabs from './EditorTabs.jsx';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
 import OutputPanel from './OutputPanel.jsx';
+import PreviewPanel from './PreviewPanel.jsx';
+import { getFilesWithCode } from '../api/workspaceApi.js';
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 import { useCodeRunner } from '../hooks/useCodeRunner.js';
+import { buildPreviewPage } from '../utils/previewPage.js';
 
 function EditorPanel({
   workspaceId,
@@ -30,11 +33,45 @@ function EditorPanel({
   onUpdateSetting,
 }) {
   const runner = useCodeRunner();
+  // null when closed, otherwise { fileId, fileName, page, error }
+  const [preview, setPreview] = useState(null);
   // The editor of every open file: { 'file-1': editor, 'file-2': editor }
   const editorsRef = useRef({});
 
   function handleRun() {
+    setPreview(null);
     runner.run(editorsRef.current[activeFile.id].getValue());
+  }
+
+  /** The server saves a moment after you type, so open tabs have the newest code. */
+  async function getLatestFiles() {
+    const savedFiles = await getFilesWithCode(workspaceId, workspaceKey);
+    return savedFiles.map((file) => {
+      const isOpen = openFiles.some((openFile) => openFile.id === file.id);
+      if (!isOpen) return file;
+
+      // An editor that is still loading is empty, so use the saved code instead.
+      const typedCode = editorsRef.current[file.id]?.getValue();
+      return { ...file, content: typedCode || file.content };
+    });
+  }
+
+  async function showPreview(fileId, fileName) {
+    runner.close();
+    setPreview({ fileId, fileName, page: null, error: null });
+
+    let result;
+    try {
+      const files = await getLatestFiles();
+      const htmlFile = files.find((file) => file.id === fileId);
+      result = htmlFile
+        ? { page: buildPreviewPage(htmlFile, files) }
+        : { error: 'This file was deleted.' };
+    } catch (err) {
+      result = { error: err.message };
+    }
+    // Stay closed if the preview was closed while the files were loading.
+    setPreview((current) => current && { ...current, ...result });
   }
 
   const showCollabWarning =
@@ -78,6 +115,16 @@ function EditorPanel({
                 <button type="button" className="btn" onClick={handleRun}>
                   <Icon name="play" size={14} />
                   Run
+                </button>
+              )}
+              {activeFile.language === 'html' && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => showPreview(activeFile.id, activeFile.name)}
+                >
+                  <Icon name="play" size={14} />
+                  Preview
                 </button>
               )}
               <select
@@ -179,6 +226,16 @@ function EditorPanel({
           lines={runner.lines}
           onStop={runner.stop}
           onClose={runner.close}
+        />
+      )}
+
+      {preview && (
+        <PreviewPanel
+          fileName={preview.fileName}
+          page={preview.page}
+          error={preview.error}
+          onRefresh={() => showPreview(preview.fileId, preview.fileName)}
+          onClose={() => setPreview(null)}
         />
       )}
     </section>

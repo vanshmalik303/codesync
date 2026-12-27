@@ -773,6 +773,17 @@ button:disabled {
   color: var(--danger);
 }
 
+.output-panel--preview {
+  height: 50%;
+}
+
+/* Web pages expect a white background unless they set their own. */
+.output-panel--preview iframe {
+  flex: 1;
+  border: none;
+  background-color: white;
+}
+
 /* ---------- Banners ---------- */
 
 .banner {
