@@ -1,4 +1,4 @@
-const USER_STORAGE_KEY = 'codesync_temp_user';
+const USER_STORAGE_KEY = 'codesync_user';
 
 const COLLABORATOR_COLORS = [
   { color: '#38bdf8', colorLight: 'rgba(56, 189, 248, 0.25)' },
@@ -11,28 +11,17 @@ const COLLABORATOR_COLORS = [
   { color: '#fb923c', colorLight: 'rgba(251, 146, 60, 0.25)' },
 ];
 
-const ADJECTIVES = ['Swift', 'Bright', 'Calm', 'Sharp', 'Keen', 'Bold'];
-const NOUNS = ['Coder', 'Dev', 'Builder', 'Hacker', 'Maker', 'Pilot'];
-
-function createRandomUser() {
-  const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
-  const num = Math.floor(10 + Math.random() * 90);
+function createUser(name) {
   const palette =
     COLLABORATOR_COLORS[Math.floor(Math.random() * COLLABORATOR_COLORS.length)];
-
-  return {
-    name: `${adj}${noun}-${num}`,
-    color: palette.color,
-    colorLight: palette.colorLight,
-  };
+  return { name, ...palette };
 }
 
 /**
- * Loads or generates a temporary per-tab user identity in sessionStorage
- * so two tabs in the same browser get distinct names and cursor colors.
+ * Loads this tab's display name and cursor color from sessionStorage.
+ * A new tab starts with the account name and a random color.
  */
-export function loadTempUser() {
+export function loadDisplayUser(accountName) {
   try {
     const raw = window.sessionStorage.getItem(USER_STORAGE_KEY);
     if (raw) {
@@ -45,14 +34,22 @@ export function loadTempUser() {
     // Ignore storage errors and generate a fresh identity.
   }
 
-  const created = createRandomUser();
-  saveTempUser(created);
+  const created = createUser(accountName);
+  saveDisplayUser(created);
   return created;
 }
 
-export function saveTempUser(user) {
+export function saveDisplayUser(user) {
   try {
     window.sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function clearDisplayUser() {
+  try {
+    window.sessionStorage.removeItem(USER_STORAGE_KEY);
   } catch {
     // Ignore storage errors.
   }

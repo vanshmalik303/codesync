@@ -108,6 +108,12 @@ vi.mock('../src/lib/prisma.js', () => ({
   },
 }));
 
+// Login has its own tests in auth.test.js.
+vi.mock('../src/middleware/requireLogin.js', () => ({
+  SESSION_COOKIE: 'codesync_session',
+  requireLogin: (req, res, next) => next(),
+}));
+
 const { createApp } = await import('../src/app.js');
 const app = createApp();
 

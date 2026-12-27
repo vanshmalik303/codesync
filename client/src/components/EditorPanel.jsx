@@ -7,6 +7,7 @@ import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 function EditorPanel({
   workspaceId,
   workspaceKey,
+  sessionId,
   openFiles,
   activeFile,
   hasFiles,
@@ -123,6 +124,7 @@ function EditorPanel({
           <CodeEditor
             workspaceId={workspaceId}
             workspaceKey={workspaceKey}
+            sessionId={sessionId}
             fileId={activeFile.id}
             settings={{ ...settings, language: activeFile.language }}
             currentUser={currentUser}

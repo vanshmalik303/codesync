@@ -27,6 +27,8 @@ function Sidebar({
   settings,
   onUpdateSetting,
   onResetSettings,
+  accountName,
+  onLogOut,
 }) {
   if (!isOpen) {
     return null;
@@ -132,6 +134,13 @@ function Sidebar({
           >
             Reset to defaults
           </button>
+
+          <div className="setting-group sidebar__account">
+            <span className="setting-label">Logged in as {accountName}</span>
+            <button type="button" className="btn" onClick={onLogOut}>
+              Log out
+            </button>
+          </div>
         </div>
       )}
 

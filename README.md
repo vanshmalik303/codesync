@@ -110,8 +110,8 @@ npm test
 > [!WARNING]
 > **CodeSync is currently a local development prototype and is NOT ready for public internet deployment** until the items below are addressed:
 
-1. **Missing Authentication:** Users have temporary client-side display names in `sessionStorage` with no login, password, or JWT/session verification.
-2. **Missing Workspace Authorization:** **Obscuring or using random UUID workspace IDs is NOT authorization.** Anyone who obtains a `workspaceId` can currently read/modify files via REST or join its `/yjs` WebSocket room. Production requires checking authenticated user membership/roles on every REST route and WebSocket `upgrade`.
+1. **Login:** Users log in with GitHub or continue as a guest with only a name. Google login is supported by the server but has no button yet. Every workspace route and WebSocket connection checks the login session.
+2. **Workspace Access:** A logged-in user also needs the workspace key from its share link. There are no per-user roles yet, so anyone logged in with the link can edit.
 3. **WebSocket Connection Abuse:** `yjsServer.js` and `wsServer.js` enforce per-frame `maxPayload` caps (`1 MB` / `64 KB`), but lack connection rate-limiting, per-IP socket limits, and idle timeouts.
 4. **Database Access Boundaries:** Prisma runs strictly on the server (never in React), and `PATCH` rejects REST `content` overwrites, but production needs per-user row-level authorization before DB queries execute.
 5. **Production Secret Management:** `.env` is gitignored locally; production deployments must inject `DATABASE_URL` and `CLIENT_URL` via a secure secret manager (never committed to Git).
@@ -131,16 +131,16 @@ CodeSync uses a **3-part deployment**:
 
 ### Step 2: Backend (Render)
 1. Connect your GitHub repo to [render.com](https://render.com) using the root `render.yaml` (or create a Web Service with `Root Directory: server`, `Build Command: npm install && npm run build && npm run prisma:deploy`, `Start Command: npm start`, `Health Check Path: /health`).
-2. Set `DATABASE_URL` (from Neon) and `CLIENT_URL` (your Vercel URL, e.g. `https://codesync.vercel.app`) in Render's Environment Variables.
+2. Set `DATABASE_URL` (from Neon) and `CLIENT_URL` (your Vercel URL, e.g. `https://codesync.vercel.app`) in Render's Environment Variables, plus `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The GitHub callback URL is `<CLIENT_URL>/api/auth/github/callback`.
 3. Verify `https://<your-render-url>/health` returns HTTP `200`.
 
 ### Step 3: Frontend (Vercel)
 1. Import the repo in [vercel.com](https://vercel.com) with `Root Directory: client`, `Build Command: npm run build`, `Output Directory: dist`.
-2. Set these **build-time** Environment Variables in Vercel (must use `https://` and `wss://`):
-   - `VITE_API_BASE_URL=https://<your-render-url>`
+2. Set these **build-time** Environment Variables in Vercel (must use `wss://`):
    - `VITE_WS_URL=wss://<your-render-url>/ws`
    - `VITE_YJS_WS_URL=wss://<your-render-url>/yjs`
-3. Deploy and test creating a workspace, copying the share link (`?workspace=...#key=...`), and editing across two browsers.
+3. Set your Render URL in `client/vercel.json`, which forwards `/api` to the backend.
+4. Deploy and test creating a workspace, copying the share link (`?workspace=...#key=...`), and editing across two browsers.
 
 ### Rollback Considerations
 - **Frontend:** In Vercel, click **Rollback** on any previous deployment (instant CDN switch).

@@ -1,7 +1,9 @@
 import express from 'express';
 import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { requireLogin } from './middleware/requireLogin.js';
 
 function parseAllowedOrigins() {
   const raw = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -48,7 +50,8 @@ export function createApp() {
     });
   });
 
-  app.use('/api/workspaces', workspaceRoutes);
+  app.use('/api/auth', authRoutes);
+  app.use('/api/workspaces', requireLogin, workspaceRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

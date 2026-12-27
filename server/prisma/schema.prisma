@@ -40,3 +40,25 @@ model CollaborativeDocument {
 
   file File @relation(fields: [fileId], references: [id], onDelete: Cascade)
 }
+
+model User {
+  id         String    @id @default(uuid())
+  provider   String
+  providerId String
+  name       String
+  createdAt  DateTime  @default(now())
+  sessions   Session[]
+
+  @@unique([provider, providerId])
+}
+
+model Session {
+  // SHA-256 hash of the login cookie, so a leaked database cannot be used to log in.
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

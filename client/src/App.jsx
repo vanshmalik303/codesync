@@ -13,7 +13,7 @@ import {
   detectLanguageFromFilename,
   validateFileName,
 } from './utils/fileHelpers.js';
-import { loadTempUser, saveTempUser } from './utils/userIdentity.js';
+import { loadDisplayUser, saveDisplayUser } from './utils/userIdentity.js';
 import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
 
@@ -25,7 +25,7 @@ function getKeyFromUrlHash() {
   return new URLSearchParams(hash).get('key');
 }
 
-function App() {
+function App({ account, onLogOut }) {
   const [activePanel, setActivePanel] = useState('explorer');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
@@ -41,7 +41,9 @@ function App() {
     status: 'disconnected',
     synced: false,
   });
-  const [currentUser, setCurrentUser] = useState(() => loadTempUser());
+  const [currentUser, setCurrentUser] = useState(() =>
+    loadDisplayUser(account.name)
+  );
   const [collaborators, setCollaborators] = useState([]);
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
@@ -296,7 +298,7 @@ function App() {
   function handleUpdateUserName(newName) {
     setCurrentUser((prev) => {
       const next = { ...prev, name: newName };
-      saveTempUser(next);
+      saveDisplayUser(next);
       return next;
     });
   }
@@ -384,10 +386,13 @@ function App() {
         settings={effectiveSettings}
         onUpdateSetting={handleUpdateSetting}
         onResetSettings={handleResetSettings}
+        accountName={account.name}
+        onLogOut={onLogOut}
       />
       <EditorPanel
         workspaceId={workspace?.id}
         workspaceKey={workspace?.accessKey}
+        sessionId={account.sessionId}
         openFiles={openFiles}
         activeFile={activeFile}
         hasFiles={files.length > 0}

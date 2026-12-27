@@ -58,6 +58,7 @@ function buildRemoteCursorCss(collaborators) {
 function CodeEditor({
   workspaceId,
   workspaceKey,
+  sessionId,
   fileId,
   settings,
   currentUser,
@@ -98,7 +99,7 @@ function CodeEditor({
     const doc = new Y.Doc();
     const yText = doc.getText('monaco');
     const provider = new WebsocketProvider(YJS_WS_URL, roomName, doc, {
-      params: { key: workspaceKey },
+      params: { key: workspaceKey, session: sessionId },
     });
     providerRef.current = provider;
 
@@ -174,7 +175,7 @@ function CodeEditor({
       onCollaboratorsChangeRef.current?.([]);
       onStatusChangeRef.current?.({ status: 'disconnected', synced: false });
     };
-  }, [isEditorMounted, workspaceId, workspaceKey, fileId]);
+  }, [isEditorMounted, workspaceId, workspaceKey, sessionId, fileId]);
 
   // Update awareness immediately if the user edits their display name.
   useEffect(() => {
