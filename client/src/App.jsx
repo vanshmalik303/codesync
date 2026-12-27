@@ -15,6 +15,7 @@ import {
 } from './utils/fileHelpers.js';
 import { useFileEvents } from './hooks/useFileEvents.js';
 import { loadDisplayUser, saveDisplayUser } from './utils/userIdentity.js';
+import { downloadZip } from './utils/downloadZip.js';
 import { readFolder } from './utils/readFolder.js';
 import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
@@ -285,6 +286,22 @@ function App({ account, onLogOut }) {
     }
   }
 
+  // Returns a short message for the Files panel to show.
+  async function handleDownloadZip() {
+    if (!workspace) return 'Workspace is not loaded yet.';
+
+    try {
+      const filesWithCode = await workspaceApi.getFilesWithCode(
+        workspace.id,
+        workspace.accessKey
+      );
+      await downloadZip('codesync-project.zip', filesWithCode);
+      return `Downloaded ${filesWithCode.length} files.`;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
   async function handleRenameFile(fileId, rawNewName) {
     if (!workspace) {
       return { ok: false, error: 'Workspace is not loaded yet.' };
@@ -440,6 +457,7 @@ function App({ account, onLogOut }) {
         onSelectFile={handleSelectFile}
         onCreateFile={handleCreateFile}
         onImportFolder={handleImportFolder}
+        onDownloadZip={handleDownloadZip}
         onRenameFile={handleRenameFile}
         onDeleteFile={handleDeleteFile}
         settings={effectiveSettings}

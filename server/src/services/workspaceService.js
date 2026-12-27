@@ -150,6 +150,18 @@ export async function getWorkspaceById(workspaceId, accessKey) {
   return safeWorkspace;
 }
 
+/** Returns every file with its code, for the ZIP download. */
+export async function getFilesWithCode(workspaceId, accessKey) {
+  const validWorkspaceId = await ensureWorkspaceAuthorized(
+    workspaceId,
+    accessKey
+  );
+  return prisma.file.findMany({
+    where: { workspaceId: validWorkspaceId },
+    select: { name: true, content: true },
+  });
+}
+
 export async function createFile(workspaceId, rawBody, accessKey) {
   const validWorkspaceId = await ensureWorkspaceAuthorized(
     workspaceId,

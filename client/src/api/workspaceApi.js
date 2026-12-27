@@ -11,6 +11,11 @@ export function getWorkspace(workspaceId, accessKey) {
   return request(`/api/workspaces/${workspaceId}`, { accessKey });
 }
 
+/** Returns every file with its code. The normal list leaves the code out. */
+export function getFilesWithCode(workspaceId, accessKey) {
+  return request(`/api/workspaces/${workspaceId}/files`, { accessKey });
+}
+
 export function createFile(workspaceId, fileData, accessKey) {
   return request(`/api/workspaces/${workspaceId}/files`, {
     method: 'POST',

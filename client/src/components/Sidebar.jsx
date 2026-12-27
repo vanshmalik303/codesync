@@ -23,6 +23,7 @@ function Sidebar({
   onSelectFile,
   onCreateFile,
   onImportFolder,
+  onDownloadZip,
   onRenameFile,
   onDeleteFile,
   settings,
@@ -51,6 +52,7 @@ function Sidebar({
           onSelectFile={onSelectFile}
           onCreateFile={onCreateFile}
           onImportFolder={onImportFolder}
+          onDownloadZip={onDownloadZip}
           onRenameFile={onRenameFile}
           onDeleteFile={onDeleteFile}
         />

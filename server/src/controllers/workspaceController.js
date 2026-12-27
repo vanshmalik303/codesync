@@ -34,6 +34,18 @@ export async function getWorkspace(req, res, next) {
   }
 }
 
+export async function getFilesWithCode(req, res, next) {
+  try {
+    const files = await workspaceService.getFilesWithCode(
+      req.params.workspaceId,
+      getAccessKey(req)
+    );
+    res.status(200).json({ success: true, data: files });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function createFile(req, res, next) {
   try {
     const file = await workspaceService.createFile(

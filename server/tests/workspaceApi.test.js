@@ -196,6 +196,18 @@ describe('Workspace & File REST API', () => {
     expect(saved.find((f) => f.name === 'index.js').content).toContain('Welcome');
     expect(saved.find((f) => f.name === 'src/big.py').language).toBe('python');
 
+    // The download returns the code, but only with the right key.
+    const download = await request(app)
+      .get(`/api/workspaces/${id}/files`)
+      .set('x-workspace-key', accessKey);
+    expect(download.body.data).toHaveLength(2);
+    expect(download.body.data[0].content).toContain('Welcome');
+
+    const wrongKey = await request(app)
+      .get(`/api/workspaces/${id}/files`)
+      .set('x-workspace-key', 'wrong-key');
+    expect(wrongKey.status).toBe(403);
+
     const unsafe = await importFiles([{ name: '../a.js', content: '' }]);
     expect(unsafe.status).toBe(400);
     const binary = await importFiles([{ name: 'a.png', content: 'a\0b' }]);

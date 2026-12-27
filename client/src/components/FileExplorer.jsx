@@ -19,6 +19,7 @@ function FileExplorer({
   onSelectFile,
   onCreateFile,
   onImportFolder,
+  onDownloadZip,
   onRenameFile,
   onDeleteFile,
 }) {
@@ -36,7 +37,7 @@ function FileExplorer({
   const [closedFolders, setClosedFolders] = useState([]);
 
   const folderInputRef = useRef(null);
-  const [importMessage, setImportMessage] = useState(null);
+  const [statusMessage, setStatusMessage] = useState(null);
 
   useEffect(() => {
     if (newFileTrigger > 0) {
@@ -56,8 +57,13 @@ function FileExplorer({
     event.target.value = '';
     if (pickedFiles.length === 0) return;
 
-    setImportMessage('Importing…');
-    setImportMessage(await onImportFolder(pickedFiles));
+    setStatusMessage('Importing…');
+    setStatusMessage(await onImportFolder(pickedFiles));
+  }
+
+  async function handleDownloadClick() {
+    setStatusMessage('Preparing your download…');
+    setStatusMessage(await onDownloadZip());
   }
 
   function startCreate() {
@@ -132,6 +138,16 @@ function FileExplorer({
           <button
             type="button"
             className="icon-btn"
+            onClick={handleDownloadClick}
+            disabled={files.length === 0}
+            title="Download ZIP"
+            aria-label="Download ZIP"
+          >
+            <Icon name="download" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
             onClick={() => folderInputRef.current.click()}
             title="Import folder"
             aria-label="Import folder"
@@ -157,9 +173,9 @@ function FileExplorer({
         />
       </div>
 
-      {importMessage && (
+      {statusMessage && (
         <p className="file-explorer__message" role="status">
-          {importMessage}
+          {statusMessage}
         </p>
       )}
 
