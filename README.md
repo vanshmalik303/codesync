@@ -8,7 +8,7 @@
 
 > The server runs on a free plan and sleeps when nobody uses it. The first visit can take up to a minute.
 
-![Two people editing the same file in CodeSync](docs/screenshot.png)
+![Demo: two people type in the same file, run it, add a file and preview a web page](docs/demo.gif)
 
 ## Features
 
@@ -22,6 +22,8 @@
 - **Download as ZIP:** take the finished project home.
 - **GitHub login or guest access**
 - **Light and dark themes**
+
+![Two people editing the same file in CodeSync](docs/screenshot.png)
 
 ## Built with
 
