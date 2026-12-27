@@ -139,7 +139,7 @@ The server tests use a stand-in for the database, so they never touch real data.
 client/src/
   api/          Calls to the server
   components/   Everything you see on screen
-  hooks/        Listens for file list changes, runs code
+  hooks/        The app's logic: workspaces, files, tabs, shortcuts, running code
   runner/       The sealed page where people's code runs
   utils/        Small helpers: folder tree, import, ZIP download, HTML preview
 server/
