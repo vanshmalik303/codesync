@@ -60,6 +60,7 @@ function CodeEditor({
   workspaceKey,
   sessionId,
   fileId,
+  isActive,
   settings,
   currentUser,
   onSyncContent,
@@ -173,16 +174,25 @@ function CodeEditor({
       styleEl.remove();
       providerRef.current = null;
       onCollaboratorsChangeRef.current?.([]);
-      onStatusChangeRef.current?.({ status: 'disconnected', synced: false });
+      // Not "disconnected": opening this file again should not say you are offline.
+      onStatusChangeRef.current?.({ status: 'connecting', synced: false });
     };
   }, [isEditorMounted, workspaceId, workspaceKey, sessionId, fileId]);
 
-  // Update awareness immediately if the user edits their display name.
+  // Friends see your name and cursor only in the file you are looking at.
   useEffect(() => {
-    if (providerRef.current) {
-      providerRef.current.awareness.setLocalStateField('user', currentUser);
+    const awareness = providerRef.current?.awareness;
+    if (!awareness) return;
+
+    if (isActive) {
+      awareness.setLocalState({
+        ...awareness.getLocalState(),
+        user: currentUser,
+      });
+    } else {
+      awareness.setLocalState(null);
     }
-  }, [currentUser]);
+  }, [isActive, currentUser, isEditorMounted]);
 
   return (
     <Editor

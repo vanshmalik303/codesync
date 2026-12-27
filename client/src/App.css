@@ -637,9 +637,19 @@ button:disabled {
 }
 
 .editor-panel__body {
+  position: relative;
   flex: 1;
   min-height: 0;
-  padding-top: 8px;
+}
+
+/* Open files sit on top of each other, and only the active one is visible. */
+.editor-pane {
+  position: absolute;
+  inset: 8px 0 0;
+}
+
+.editor-pane.is-hidden {
+  visibility: hidden;
 }
 
 .editor-panel__empty {

@@ -121,19 +121,34 @@ function EditorPanel({
         </div>
       ) : (
         <div className="editor-panel__body">
-          {/* The key gives every file its own editor and live connection. */}
-          <CodeEditor
-            key={activeFile.id}
-            workspaceId={workspaceId}
-            workspaceKey={workspaceKey}
-            sessionId={sessionId}
-            fileId={activeFile.id}
-            settings={{ ...settings, language: activeFile.language }}
-            currentUser={currentUser}
-            onSyncContent={onSyncContent}
-            onCollabStatusChange={onCollabStatusChange}
-            onCollaboratorsChange={onCollaboratorsChange}
-          />
+          {/* Every open tab keeps its own editor and connection. We only hide the
+              ones you are not looking at, so switching tabs is instant. */}
+          {openFiles.map((file) => {
+            const isActive = file.id === activeFile.id;
+            return (
+              <div
+                key={file.id}
+                className={`editor-pane ${isActive ? '' : 'is-hidden'}`}
+              >
+                <CodeEditor
+                  workspaceId={workspaceId}
+                  workspaceKey={workspaceKey}
+                  sessionId={sessionId}
+                  fileId={file.id}
+                  isActive={isActive}
+                  settings={{ ...settings, language: file.language }}
+                  currentUser={currentUser}
+                  onSyncContent={onSyncContent}
+                  onCollabStatusChange={(status) =>
+                    onCollabStatusChange(file.id, status)
+                  }
+                  onCollaboratorsChange={(people) =>
+                    onCollaboratorsChange(file.id, people)
+                  }
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

@@ -24,6 +24,9 @@ import './App.css';
 const WORKSPACE_ID_STORAGE_KEY = 'codesync_workspace_id';
 const WORKSPACE_KEY_STORAGE_KEY = 'codesync_workspace_key';
 
+const CONNECTING = { status: 'connecting', synced: false };
+const NOBODY = [];
+
 function getKeyFromUrlHash() {
   const hash = window.location.hash.replace(/^#/, '');
   return new URLSearchParams(hash).get('key');
@@ -41,14 +44,14 @@ function App({ account, onLogOut }) {
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
   const [apiError, setApiError] = useState(null);
   const [newFileTrigger, setNewFileTrigger] = useState(0);
-  const [collabStatus, setCollabStatus] = useState({
-    status: 'disconnected',
-    synced: false,
-  });
+  // Every open tab stays connected, so we remember these two things for each file:
+  // { 'file-1': { status: 'connected', synced: true }, 'file-2': ... }
+  const [statusByFile, setStatusByFile] = useState({});
+  // { 'file-1': [the people in that file], 'file-2': ... }
+  const [peopleByFile, setPeopleByFile] = useState({});
   const [currentUser, setCurrentUser] = useState(() =>
     loadDisplayUser(account.name)
   );
-  const [collaborators, setCollaborators] = useState([]);
 
   // Lazy initializer reads localStorage once on initial mount, not on every render.
   const [editorSettings, setEditorSettings] = useState(() =>
@@ -138,6 +141,16 @@ function App({ account, onLogOut }) {
     .map((id) => files.find((file) => file.id === id))
     .filter(Boolean);
   const activeFile = files.find((file) => file.id === activeFileId) || null;
+  const collabStatus = statusByFile[activeFileId] || CONNECTING;
+  const collaborators = peopleByFile[activeFileId] || NOBODY;
+
+  function handleCollabStatusChange(fileId, status) {
+    setStatusByFile((prev) => ({ ...prev, [fileId]: status }));
+  }
+
+  function handleCollaboratorsChange(fileId, people) {
+    setPeopleByFile((prev) => ({ ...prev, [fileId]: people }));
+  }
 
   function handleSelectPanel(panelId) {
     if (isSidebarOpen && activePanel === panelId) {
@@ -524,8 +537,8 @@ function App({ account, onLogOut }) {
         onSelectTab={handleSelectFile}
         onCloseTab={handleCloseTab}
         onSyncContent={handleSyncContent}
-        onCollabStatusChange={setCollabStatus}
-        onCollaboratorsChange={setCollaborators}
+        onCollabStatusChange={handleCollabStatusChange}
+        onCollaboratorsChange={handleCollaboratorsChange}
         onUpdateSetting={handleUpdateSetting}
       />
       <StatusBar
