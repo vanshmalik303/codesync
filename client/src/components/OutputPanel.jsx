@@ -38,7 +38,7 @@ function OutputPanel({ status, lines, onStop, onClose }) {
           </pre>
         ))}
         {status === 'finished' && lines.length === 0 && (
-          <p>Nothing was printed. Use console.log() to see a value.</p>
+          <p>Nothing was printed. Use console.log() or print() to see a value.</p>
         )}
       </div>
     </section>

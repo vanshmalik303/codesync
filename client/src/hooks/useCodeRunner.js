@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import runnerPage from '../runner/runner.html?raw';
 
 /**
- * Runs JavaScript in a sealed iframe and collects what it prints.
+ * Runs JavaScript or Python in a sealed iframe and collects what it prints.
  * status is 'closed', 'running', 'finished' or 'stopped'.
  */
 export function useCodeRunner() {
@@ -16,7 +16,7 @@ export function useCodeRunner() {
     iframeRef.current = null;
   }
 
-  function run(code) {
+  function run(language, code) {
     removeIframe();
     setLines([]);
     setStatus('running');
@@ -25,7 +25,7 @@ export function useCodeRunner() {
     iframe.sandbox = 'allow-scripts';
     iframe.hidden = true;
     iframe.srcdoc = runnerPage;
-    iframe.onload = () => iframe.contentWindow.postMessage(code, '*');
+    iframe.onload = () => iframe.contentWindow.postMessage({ language, code }, '*');
     document.body.append(iframe);
     iframeRef.current = iframe;
   }

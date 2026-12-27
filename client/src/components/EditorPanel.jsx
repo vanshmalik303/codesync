@@ -10,6 +10,8 @@ import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 import { useCodeRunner } from '../hooks/useCodeRunner.js';
 import { buildPreviewPage } from '../utils/previewPage.js';
 
+const RUNNABLE_LANGUAGES = ['javascript', 'python'];
+
 function EditorPanel({
   workspaceId,
   workspaceKey,
@@ -40,7 +42,8 @@ function EditorPanel({
 
   function handleRun() {
     setPreview(null);
-    runner.run(editorsRef.current[activeFile.id].getValue());
+    const code = editorsRef.current[activeFile.id].getValue();
+    runner.run(activeFile.language, code);
   }
 
   /** The server saves a moment after you type, so open tabs have the newest code. */
@@ -111,7 +114,7 @@ function EditorPanel({
 
           {activeFile && (
             <div className="editor-panel__controls">
-              {activeFile.language === 'javascript' && (
+              {RUNNABLE_LANGUAGES.includes(activeFile.language) && (
                 <button type="button" className="btn" onClick={handleRun}>
                   <Icon name="play" size={14} />
                   Run

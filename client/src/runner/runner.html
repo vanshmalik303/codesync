@@ -4,6 +4,8 @@
   The code runs in a Worker, a separate thread, so an endless loop cannot freeze CodeSync.
 -->
 <script id="worker-setup" type="text/plain">
+  // Pyodide is Python made for browsers. It is only downloaded when someone runs Python.
+  const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js';
   const MAX_LINES = 500;
   let lineCount = 0;
 
@@ -36,21 +38,70 @@
   // Errors from async code that nobody caught.
   addEventListener('unhandledrejection', (event) => sendLine('error', [event.reason]));
 
-  onmessage = (event) => {
-    importScripts(event.data);
+  function runJavaScript(code) {
+    const script = new Blob([code], { type: 'text/javascript' });
+    importScripts(URL.createObjectURL(script));
     postMessage({ type: 'finished' });
+  }
+
+  // Runs before the person's code. There is no keyboard here for input() to read from.
+  const PYTHON_SETUP = `
+import builtins
+
+def no_input(*args):
+    raise RuntimeError("input() does not work here. Put the value in your code instead.")
+
+builtins.input = no_input
+`;
+
+  // Prints text that is still waiting because it did not end with a new line.
+  const PYTHON_FLUSH = `
+import os, sys
+sys.stdout.flush()
+os.fsync(1)
+`;
+
+  // Python lists its own files first. Start at the person's file instead.
+  function shortenPythonError(message) {
+    const start = message.indexOf('  File "main.py"');
+    return start === -1 ? message : message.slice(start).trim();
+  }
+
+  async function runPython(code) {
+    try {
+      importScripts(PYODIDE_URL);
+      const python = await loadPyodide();
+      python.setStdout({ batched: (text) => sendLine('log', [text]) });
+      python.setStderr({ batched: (text) => sendLine('error', [text]) });
+      python.runPython(PYTHON_SETUP);
+
+      try {
+        await python.runPythonAsync(code, { filename: 'main.py' });
+      } finally {
+        python.runPython(PYTHON_FLUSH);
+      }
+    } catch (error) {
+      sendLine('error', [shortenPythonError(error.message)]);
+    }
+    postMessage({ type: 'finished' });
+  }
+
+  onmessage = (event) => {
+    const { language, code } = event.data;
+    if (language === 'python') {
+      runPython(code);
+    } else {
+      runJavaScript(code);
+    }
   };
 </script>
 
 <script>
-  function createScriptUrl(code) {
-    return URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-  }
-
-  // CodeSync sends the code to run as a message.
+  // CodeSync sends { language, code } as a message.
   window.onmessage = (event) => {
     const setupCode = document.getElementById('worker-setup').textContent;
-    const worker = new Worker(createScriptUrl(setupCode));
+    const setupScript = new Blob([setupCode], { type: 'text/javascript' });
+    const worker = new Worker(URL.createObjectURL(setupScript));
 
     worker.onmessage = ({ data }) => parent.postMessage(data, '*');
     worker.onerror = (error) => {
@@ -64,6 +115,6 @@
       parent.postMessage({ type: 'finished' }, '*');
     };
 
-    worker.postMessage(createScriptUrl(event.data));
+    worker.postMessage(event.data);
   };
 </script>
