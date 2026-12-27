@@ -76,14 +76,23 @@ function App({ account, onLogOut }) {
     setFiles(loadedFiles);
     setOpenFileIds(firstFileId ? [firstFileId] : []);
     setActiveFileId(firstFileId);
-    window.localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, loadedWorkspace.id);
-    window.localStorage.setItem(WORKSPACE_KEY_STORAGE_KEY, key);
 
     // Keep workspace ID + #key fragment in URL so links can be shared securely.
     const url = new URL(window.location.href);
     url.searchParams.set('workspace', loadedWorkspace.id);
     url.hash = `key=${encodeURIComponent(key)}`;
     window.history.replaceState(null, '', url.toString());
+  }
+
+  /**
+   * Creates a workspace and remembers it, so the plain website address opens it next time.
+   * We never remember a friend's workspace, because it would replace the user's own.
+   */
+  async function createOwnWorkspace() {
+    const created = await workspaceApi.createWorkspace('CodeSync Workspace');
+    window.localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, created.id);
+    window.localStorage.setItem(WORKSPACE_KEY_STORAGE_KEY, created.accessKey);
+    return created;
   }
 
   async function loadOrCreateWorkspace() {
@@ -114,7 +123,7 @@ function App({ account, onLogOut }) {
       }
 
       if (!loaded) {
-        loaded = await workspaceApi.createWorkspace('CodeSync Workspace');
+        loaded = await createOwnWorkspace();
         activeKey = loaded.accessKey;
       }
 
@@ -170,7 +179,7 @@ function App({ account, onLogOut }) {
     setIsLoadingWorkspace(true);
     setApiError(null);
     try {
-      const created = await workspaceApi.createWorkspace('CodeSync Workspace');
+      const created = await createOwnWorkspace();
       applyLoadedWorkspace(created, created.accessKey);
     } catch (err) {
       setApiError(err.message);
