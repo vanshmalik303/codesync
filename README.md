@@ -1,19 +1,19 @@
 # CodeSync
 
-**Write code together in the browser.** Share one link, open the same file, and see each other type live.
+**Write and run code together in the browser.** Share one link, open the same file, and see each other type live.
 
 **[Try it live](https://codesync-sigma-five.vercel.app)**: continue as a guest with just a name, no account needed.
 
 > The server runs on a free plan and sleeps when nobody uses it. The first visit can take up to a minute.
 
-<!-- Screenshot: save a picture as docs/screenshot.png, then remove the arrows around the next line.
 ![Two people editing the same file in CodeSync](docs/screenshot.png)
--->
 
 ## Features
 
 - **Live editing:** several people can type in the same file, with named cursors.
 - **No lost edits:** if two people type at once, their changes are merged.
+- **Run JavaScript and Python:** press Run and the output opens under the editor. Nothing to install.
+- **Preview web pages:** see an HTML file with its CSS and JavaScript working.
 - **Shared file list:** new, renamed and deleted files appear for everyone.
 - **Folders:** name a file `src/app.js` and it goes in a `src` folder.
 - **Import a folder:** bring in a project from your computer. Secret files such as `.env` are skipped.
@@ -27,6 +27,7 @@
 | :--- | :--- |
 | Frontend | React, Vite, Monaco Editor (the editor inside VS Code) |
 | Live editing | Yjs, WebSockets |
+| Running code | Web Workers, sandboxed iframes, Pyodide (Python for browsers) |
 | Backend | Node.js, Express |
 | Database | PostgreSQL, Prisma |
 | Tests | Vitest, Supertest |
@@ -53,6 +54,20 @@ The server uses two WebSocket paths:
 - `/yjs` carries the edits and cursors for one file.
 - `/ws` tells people when the list of files changes.
 
+## How running code works
+
+Code runs in the browser of the person who presses Run, never on the server.
+
+1. The code goes into a **sandboxed iframe**. The browser treats it as a different website, so it cannot read the login or the workspace.
+2. JavaScript and Python then run in a **Web Worker**, a separate thread. An endless loop cannot freeze the editor, and Stop ends it.
+3. Python uses Pyodide, which is only downloaded the first time someone runs a Python file.
+
+**Limits:**
+
+- Run uses one file at a time, without npm or pip packages.
+- Python's `input()` does not work.
+- `localStorage` and `alert()` do not work in the HTML preview.
+
 ## Problems solved along the way
 
 - **Files sometimes opened blank.** The browser asked for the file while the server was still checking the access key, so the request was lost. The server now pauses the connection until the check is done.
@@ -62,6 +77,7 @@ The server uses two WebSocket paths:
 
 ## Security
 
+- Code that people run is sealed off from the login and the workspace.
 - Login cookies cannot be read by scripts, and only a hash of each session is stored.
 - Both the API and the WebSockets check the login **and** the workspace key.
 - The workspace key sits after the `#` in the share link, a part browsers do not send when they load a page.
@@ -121,8 +137,9 @@ The server tests use a stand-in for the database, so they never touch real data.
 client/src/
   api/          Calls to the server
   components/   Everything you see on screen
-  hooks/        Listens for file list changes
-  utils/        Small helpers: folder tree, import, ZIP download
+  hooks/        Listens for file list changes, runs code
+  runner/       The sealed page where people's code runs
+  utils/        Small helpers: folder tree, import, ZIP download, HTML preview
 server/
   prisma/       Database tables and migrations
   src/
