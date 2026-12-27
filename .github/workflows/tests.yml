@@ -1,0 +1,37 @@
+# GitHub runs this on every push and pull request.
+# It builds and tests the client and the server, each on a fresh Linux machine.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.folder }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false # If one folder fails, still finish testing the other.
+      matrix:
+        folder: [client, server]
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.folder }}/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

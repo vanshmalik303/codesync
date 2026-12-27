@@ -1,5 +1,7 @@
 # CodeSync
 
+[![Tests](https://github.com/vanshmalik303/codesync/actions/workflows/tests.yml/badge.svg)](https://github.com/vanshmalik303/codesync/actions/workflows/tests.yml)
+
 **Write and run code together in the browser.** Share one link, open the same file, and see each other type live.
 
 **[Try it live](https://codesync-sigma-five.vercel.app)**: continue as a guest with just a name, no account needed.
@@ -129,7 +131,7 @@ cd server && npm test
 cd client && npm test
 ```
 
-The server tests use a stand-in for the database, so they never touch real data.
+The server tests use a stand-in for the database, so they never touch real data. GitHub also runs all the tests on every push.
 
 ## Project structure
 
