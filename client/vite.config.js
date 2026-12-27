@@ -6,12 +6,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      // monaco-editor 0.58+ restricts deep subpath exports; alias for y-monaco.
+      // Stops y-monaco from adding a second copy of the code editor.
       'monaco-editor/esm/vs/editor/editor.api.js': fileURLToPath(
-        new URL(
-          './node_modules/monaco-editor/esm/vs/editor/editor.api.js',
-          import.meta.url
-        )
+        new URL('./src/utils/monacoForYjs.js', import.meta.url)
       ),
     },
   },

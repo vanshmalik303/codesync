@@ -5,6 +5,7 @@ process.env.GOOGLE_CLIENT_ID = 'test-id';
 process.env.GOOGLE_CLIENT_SECRET = 'test-secret';
 
 const sessions = new Map();
+let databaseLookups = 0;
 const testUser = { id: 'user-1', name: 'Asha' };
 
 vi.mock('../src/lib/prisma.js', () => ({
@@ -13,6 +14,7 @@ vi.mock('../src/lib/prisma.js', () => ({
     session: {
       create: async ({ data }) => sessions.set(data.id, data),
       findUnique: async ({ where }) => {
+        databaseLookups += 1;
         const session = sessions.get(where.id);
         return session ? { ...session, user: testUser } : null;
       },
@@ -93,6 +95,15 @@ describe('Login', () => {
       .get('/api/auth/me')
       .set('Cookie', `codesync_session=${me.body.data.sessionId}`);
     expect(res.status).toBe(401);
+  });
+
+  it('asks the database only once when requests come close together', async () => {
+    const cookie = await logIn();
+    databaseLookups = 0;
+
+    await request(app).get('/api/auth/me').set('Cookie', cookie);
+    await request(app).get('/api/auth/me').set('Cookie', cookie);
+    expect(databaseLookups).toBe(1);
   });
 
   it('rejects an expired session', async () => {

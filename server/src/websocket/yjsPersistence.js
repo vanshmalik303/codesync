@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import prisma from '../lib/prisma.js';
+import { getAccessKeyHash } from '../services/workspaceAccess.js';
 import { verifyAccessKey } from '../utils/accessKey.js';
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,100}$/;
@@ -30,13 +31,8 @@ export async function authorizeYjsRoom(roomName, accessKey) {
   const parsed = parseRoomName(roomName);
   if (!parsed) return false;
 
-  const workspace = await prisma.workspace.findUnique({
-    where: { id: parsed.workspaceId },
-    select: { accessKeyHash: true },
-  });
-
-  if (!workspace) return false;
-  return verifyAccessKey(accessKey, workspace.accessKeyHash);
+  const accessKeyHash = await getAccessKeyHash(parsed.workspaceId);
+  return verifyAccessKey(accessKey, accessKeyHash);
 }
 
 /**

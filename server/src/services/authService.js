@@ -5,6 +5,11 @@ import { AUTH_PROVIDERS } from '../config/authProviders.js';
 export const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10000;
 
+// Remember a login for one minute, so most requests skip the database.
+// shortcut: works for one server, use Redis if you ever run several.
+const REMEMBER_LOGIN_MS = 60 * 1000;
+const rememberedLogins = new Map();
+
 export const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')[0]
   .trim();
@@ -118,11 +123,22 @@ export async function logInAsGuest(name) {
 
 export async function findSessionById(sessionId) {
   if (!sessionId) return null;
+
+  const remembered = rememberedLogins.get(sessionId);
+  if (remembered && remembered.forgetAt > Date.now()) {
+    return remembered.session;
+  }
+  rememberedLogins.delete(sessionId);
+
   const session = await prisma.session.findUnique({
     where: { id: sessionId },
     include: { user: true },
   });
-  return session && session.expiresAt > new Date() ? session : null;
+  if (!session || session.expiresAt <= new Date()) return null;
+
+  const forgetAt = Date.now() + REMEMBER_LOGIN_MS;
+  rememberedLogins.set(sessionId, { session, forgetAt });
+  return session;
 }
 
 export async function findSessionByToken(token) {
@@ -131,4 +147,5 @@ export async function findSessionByToken(token) {
 
 export async function logOut(sessionId) {
   await prisma.session.deleteMany({ where: { id: sessionId } });
+  rememberedLogins.delete(sessionId);
 }

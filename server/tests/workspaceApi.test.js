@@ -99,11 +99,9 @@ vi.mock('../src/lib/prisma.js', () => ({
         store.files.set(where.id, updated);
         return updated;
       },
-      delete: async ({ where }) => {
-        const existing = store.files.get(where.id);
-        store.files.delete(where.id);
-        return existing;
-      },
+      deleteMany: async ({ where }) => ({
+        count: store.files.delete(where.id) ? 1 : 0,
+      }),
     },
   },
 }));

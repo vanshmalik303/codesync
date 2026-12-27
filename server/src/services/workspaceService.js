@@ -1,5 +1,6 @@
 import prisma from '../lib/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getAccessKeyHash } from './workspaceAccess.js';
 import {
   generateAccessKey,
   hashAccessKey,
@@ -52,17 +53,14 @@ function validateIdentifierOrThrow(id, label) {
 
 export async function ensureWorkspaceAuthorized(workspaceId, accessKey) {
   const validId = validateIdentifierOrThrow(workspaceId, 'workspace ID');
-  const workspace = await prisma.workspace.findUnique({
-    where: { id: validId },
-    select: { id: true, accessKeyHash: true },
-  });
-  if (!workspace) {
+  const accessKeyHash = await getAccessKeyHash(validId);
+  if (!accessKeyHash) {
     throw new AppError(`Workspace "${validId}" not found.`, 404);
   }
   if (typeof accessKey !== 'string' || !accessKey.trim()) {
     throw new AppError('Workspace access key is required.', 401);
   }
-  if (!verifyAccessKey(accessKey, workspace.accessKeyHash)) {
+  if (!verifyAccessKey(accessKey, accessKeyHash)) {
     throw new AppError('Invalid workspace access key.', 403);
   }
   return validId;
@@ -280,22 +278,17 @@ export async function deleteFile(workspaceId, fileId, accessKey) {
   );
   const validFileId = validateIdentifierOrThrow(fileId, 'file ID');
 
-  // Scoped lookup guarantees a file from another workspace cannot be deleted here.
-  const existing = await prisma.file.findFirst({
+  // Matching the workspace too means a file from another workspace cannot be deleted here.
+  const { count } = await prisma.file.deleteMany({
     where: { id: validFileId, workspaceId: validWorkspaceId },
-    select: { id: true },
   });
 
-  if (!existing) {
+  if (count === 0) {
     throw new AppError(
       `File "${validFileId}" not found in workspace "${validWorkspaceId}".`,
       404
     );
   }
-
-  await prisma.file.delete({
-    where: { id: validFileId },
-  });
 
   return { deletedId: validFileId };
 }
