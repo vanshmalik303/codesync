@@ -71,6 +71,12 @@ function LoginPage({ onLoggedIn }) {
           {isSubmitting ? 'Joining…' : 'Continue as guest'}
         </button>
       </form>
+
+      {isSubmitting && (
+        <p role="status">
+          Waking up the server. This can take up to a minute.
+        </p>
+      )}
     </main>
   );
 }

@@ -121,7 +121,9 @@ function EditorPanel({
         </div>
       ) : (
         <div className="editor-panel__body">
+          {/* The key gives every file its own editor and live connection. */}
           <CodeEditor
+            key={activeFile.id}
             workspaceId={workspaceId}
             workspaceKey={workspaceKey}
             sessionId={sessionId}

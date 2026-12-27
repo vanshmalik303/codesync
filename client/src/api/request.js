@@ -1,4 +1,5 @@
-const REQUEST_TIMEOUT_MS = 10000;
+// Render's free server can take about a minute to wake up.
+const REQUEST_TIMEOUT_MS = 70000;
 
 /**
  * Calls the backend through this site's own /api path, so the browser treats the
