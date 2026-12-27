@@ -64,6 +64,7 @@ function CodeEditor({
   isActive,
   settings,
   currentUser,
+  onEditorReady,
   onSyncContent,
   onCollabStatusChange,
   onCollaboratorsChange,
@@ -86,6 +87,7 @@ function CodeEditor({
 
   function handleEditorMount(editor) {
     editorRef.current = editor;
+    onEditorReady(editor);
     setIsEditorMounted(true);
   }
 

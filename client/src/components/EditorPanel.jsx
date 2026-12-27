@@ -1,8 +1,11 @@
+import { useRef } from 'react';
 import CodeEditor from './CodeEditor.jsx';
 import EditorTabs from './EditorTabs.jsx';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import OutputPanel from './OutputPanel.jsx';
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
+import { useCodeRunner } from '../hooks/useCodeRunner.js';
 
 function EditorPanel({
   workspaceId,
@@ -26,6 +29,14 @@ function EditorPanel({
   onCollaboratorsChange,
   onUpdateSetting,
 }) {
+  const runner = useCodeRunner();
+  // The editor of every open file: { 'file-1': editor, 'file-2': editor }
+  const editorsRef = useRef({});
+
+  function handleRun() {
+    runner.run(editorsRef.current[activeFile.id].getValue());
+  }
+
   const showCollabWarning =
     activeFile && !isLoading && collabStatus?.status === 'disconnected';
 
@@ -63,6 +74,12 @@ function EditorPanel({
 
           {activeFile && (
             <div className="editor-panel__controls">
+              {activeFile.language === 'javascript' && (
+                <button type="button" className="btn" onClick={handleRun}>
+                  <Icon name="play" size={14} />
+                  Run
+                </button>
+              )}
               <select
                 aria-label="File language"
                 className="input"
@@ -139,6 +156,9 @@ function EditorPanel({
                   isActive={isActive}
                   settings={{ ...settings, language: file.language }}
                   currentUser={currentUser}
+                  onEditorReady={(editor) => {
+                    editorsRef.current[file.id] = editor;
+                  }}
                   onSyncContent={onSyncContent}
                   onCollabStatusChange={(status) =>
                     onCollabStatusChange(file.id, status)
@@ -151,6 +171,15 @@ function EditorPanel({
             );
           })}
         </div>
+      )}
+
+      {runner.status !== 'closed' && (
+        <OutputPanel
+          status={runner.status}
+          lines={runner.lines}
+          onStop={runner.stop}
+          onClose={runner.close}
+        />
       )}
     </section>
   );

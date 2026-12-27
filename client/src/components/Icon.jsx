@@ -12,6 +12,7 @@ const ICON_PATHS = {
   plus: 'M12 5v14M5 12h14',
   download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  play: 'M7 4l13 8-13 8z',
   close: 'M6 6l12 12M18 6L6 18',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',

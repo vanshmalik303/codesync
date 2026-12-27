@@ -1,0 +1,69 @@
+<!--
+  People's code runs inside this page, in a hidden and sealed iframe.
+  The seal (sandbox="allow-scripts") keeps the code away from the login and the workspace.
+  The code runs in a Worker, a separate thread, so an endless loop cannot freeze CodeSync.
+-->
+<script id="worker-setup" type="text/plain">
+  const MAX_LINES = 500;
+  let lineCount = 0;
+
+  function toText(value) {
+    if (typeof value === 'string') return value;
+    if (value instanceof Error) return `${value.name}: ${value.message}`;
+    try {
+      return JSON.stringify(value) ?? String(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  function sendLine(type, values) {
+    lineCount += 1;
+    if (lineCount === MAX_LINES) {
+      postMessage({ type: 'error', text: `Only the first ${MAX_LINES} lines are shown.` });
+    }
+    if (lineCount >= MAX_LINES) return;
+
+    postMessage({ type, text: values.map(toText).join(' ') });
+  }
+
+  // Send console output to the page instead of the browser's own console.
+  console.log = (...values) => sendLine('log', values);
+  console.info = (...values) => sendLine('log', values);
+  console.warn = (...values) => sendLine('log', values);
+  console.error = (...values) => sendLine('error', values);
+
+  // Errors from async code that nobody caught.
+  addEventListener('unhandledrejection', (event) => sendLine('error', [event.reason]));
+
+  onmessage = (event) => {
+    importScripts(event.data);
+    postMessage({ type: 'finished' });
+  };
+</script>
+
+<script>
+  function createScriptUrl(code) {
+    return URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  }
+
+  // CodeSync sends the code to run as a message.
+  window.onmessage = (event) => {
+    const setupCode = document.getElementById('worker-setup').textContent;
+    const worker = new Worker(createScriptUrl(setupCode));
+
+    worker.onmessage = ({ data }) => parent.postMessage(data, '*');
+    worker.onerror = (error) => {
+      // Chrome adds this long prefix to syntax errors. It only confuses people.
+      const message = error.message.replace(
+        "Failed to execute 'importScripts' on 'WorkerGlobalScope': ",
+        ''
+      );
+      const text = `${message} (line ${error.lineno})`;
+      parent.postMessage({ type: 'error', text }, '*');
+      parent.postMessage({ type: 'finished' }, '*');
+    };
+
+    worker.postMessage(createScriptUrl(event.data));
+  };
+</script>
