@@ -28,4 +28,10 @@ describe('getTreeRows', () => {
       '0 file readme.txt',
     ]);
   });
+
+  it('shows an empty folder but hides its marker file', () => {
+    const rows = getTreeRows([{ id: '1', name: 'docs/.gitkeep' }], []);
+    expect(describeRows(rows)).toEqual(['0 folder docs']);
+    expect(rows[0].isEmpty).toBe(true);
+  });
 });

@@ -22,6 +22,8 @@ function Sidebar({
   onUpdateUserName,
   onSelectFile,
   onCreateFile,
+  onCreateFolder,
+  onDeleteEmptyFolder,
   onImportFolder,
   onDownloadZip,
   onRenameFile,
@@ -51,6 +53,8 @@ function Sidebar({
           newFileTrigger={newFileTrigger}
           onSelectFile={onSelectFile}
           onCreateFile={onCreateFile}
+          onCreateFolder={onCreateFolder}
+          onDeleteEmptyFolder={onDeleteEmptyFolder}
           onImportFolder={onImportFolder}
           onDownloadZip={onDownloadZip}
           onRenameFile={onRenameFile}

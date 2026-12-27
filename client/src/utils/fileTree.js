@@ -1,3 +1,11 @@
+// Folders only exist because files are inside them. To keep an empty folder, we save
+// this hidden file in it. Git users know the same trick.
+export const FOLDER_MARKER = '.gitkeep';
+
+export function isFolderMarker(file) {
+  return getShortName(file.name) === FOLDER_MARKER;
+}
+
 /** "src/pages/home.js" becomes "home.js". */
 export function getShortName(path) {
   return path.split('/').pop();
@@ -9,7 +17,7 @@ export function getShortName(path) {
  *
  * getTreeRows([{ name: 'src/app.js' }], []) returns:
  * [
- *   { type: 'folder', name: 'src', path: 'src/', depth: 0, isOpen: true },
+ *   { type: 'folder', name: 'src', path: 'src/', depth: 0, isOpen: true, ... },
  *   { type: 'file', name: 'app.js', file: { name: 'src/app.js' }, depth: 1 },
  * ]
  */
@@ -26,7 +34,7 @@ export function getTreeRows(files, closedFolders) {
       const parts = file.name.slice(folderPath.length).split('/');
       if (parts.length > 1) {
         folderNames.add(parts[0]);
-      } else {
+      } else if (!isFolderMarker(file)) {
         filesHere.push(file);
       }
     }
@@ -34,7 +42,12 @@ export function getTreeRows(files, closedFolders) {
     for (const name of [...folderNames].sort()) {
       const path = `${folderPath}${name}/`;
       const isOpen = !closedFolders.includes(path);
-      rows.push({ type: 'folder', name, path, depth, isOpen });
+
+      // An empty folder holds nothing except its hidden marker file.
+      const filesInside = files.filter((file) => file.name.startsWith(path));
+      const isEmpty = filesInside.every(isFolderMarker);
+
+      rows.push({ type: 'folder', name, path, depth, isOpen, isEmpty });
       if (isOpen) addRowsInside(path, depth + 1);
     }
 

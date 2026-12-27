@@ -18,12 +18,15 @@ function FileExplorer({
   newFileTrigger,
   onSelectFile,
   onCreateFile,
+  onCreateFolder,
+  onDeleteEmptyFolder,
   onImportFolder,
   onDownloadZip,
   onRenameFile,
   onDeleteFile,
 }) {
-  const [isCreating, setIsCreating] = useState(false);
+  // What is being created, for example { type: 'file', parentPath: 'src/' }, or null.
+  const [createForm, setCreateForm] = useState(null);
   const [newFileName, setNewFileName] = useState('');
   const [createError, setCreateError] = useState(null);
 
@@ -41,7 +44,7 @@ function FileExplorer({
 
   useEffect(() => {
     if (newFileTrigger > 0) {
-      startCreate();
+      startCreate('file');
     }
   }, [newFileTrigger]);
 
@@ -66,8 +69,10 @@ function FileExplorer({
     setStatusMessage(await onDownloadZip());
   }
 
-  function startCreate() {
-    setIsCreating(true);
+  // parentPath is the folder to create in. An empty text means the top level.
+  function startCreate(type, parentPath = '') {
+    setCreateForm({ type, parentPath });
+    setClosedFolders((prev) => prev.filter((path) => path !== parentPath));
     setNewFileName('');
     setCreateError(null);
     setRenamingId(null);
@@ -75,7 +80,7 @@ function FileExplorer({
   }
 
   function cancelCreate() {
-    setIsCreating(false);
+    setCreateForm(null);
     setNewFileName('');
     setCreateError(null);
   }
@@ -83,8 +88,19 @@ function FileExplorer({
   async function submitCreate(e) {
     e.preventDefault();
     if (isSubmitting) return;
+
+    const typedName = newFileName.trim();
+    if (!typedName) {
+      setCreateError('Type a name first.');
+      return;
+    }
+
+    const path = createForm.parentPath + typedName;
     setIsSubmitting(true);
-    const result = await onCreateFile(newFileName);
+    const result =
+      createForm.type === 'file'
+        ? await onCreateFile(path)
+        : await onCreateFolder(path);
     setIsSubmitting(false);
 
     if (!result.ok) {
@@ -98,7 +114,7 @@ function FileExplorer({
     setRenamingId(file.id);
     setRenameValue(file.name);
     setRenameError(null);
-    setIsCreating(false);
+    setCreateForm(null);
     setConfirmDeleteId(null);
   }
 
@@ -157,7 +173,16 @@ function FileExplorer({
           <button
             type="button"
             className="icon-btn"
-            onClick={startCreate}
+            onClick={() => startCreate('folder')}
+            title="New folder"
+            aria-label="New folder"
+          >
+            <Icon name="folderPlus" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => startCreate('file')}
             title="New file (Alt+N)"
             aria-label="New file (Alt+N)"
           >
@@ -179,8 +204,12 @@ function FileExplorer({
         </p>
       )}
 
-      {isCreating && (
+      {createForm && (
         <form className="file-explorer__form" onSubmit={submitCreate}>
+          <p className="setting-label">
+            New {createForm.type}
+            {createForm.parentPath && ` in ${createForm.parentPath}`}
+          </p>
           <input
             type="text"
             className="input"
@@ -192,10 +221,10 @@ function FileExplorer({
             onKeyDown={(e) => {
               if (e.key === 'Escape') cancelCreate();
             }}
-            placeholder="app.py or src/app.py"
+            placeholder={createForm.type === 'file' ? 'app.js' : 'components'}
             autoFocus
             disabled={isSubmitting}
-            aria-label="New file name"
+            aria-label={`New ${createForm.type} name`}
           />
           <div className="file-explorer__form-actions">
             <button
@@ -247,6 +276,38 @@ function FileExplorer({
                     <Icon name={row.isOpen ? 'folderOpen' : 'folder'} />
                     <span className="file-explorer__name">{row.name}</span>
                   </button>
+
+                  <div className="file-explorer__row-actions">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => startCreate('file', row.path)}
+                      title={`New file in ${row.path}`}
+                      aria-label={`New file in ${row.path}`}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => startCreate('folder', row.path)}
+                      title={`New folder in ${row.path}`}
+                      aria-label={`New folder in ${row.path}`}
+                    >
+                      <Icon name="folderPlus" size={14} />
+                    </button>
+                    {row.isEmpty && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => onDeleteEmptyFolder(row.path)}
+                        title={`Delete empty folder ${row.path}`}
+                        aria-label={`Delete empty folder ${row.path}`}
+                      >
+                        <Icon name="trash" size={14} />
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             }
@@ -371,7 +432,7 @@ function FileExplorer({
                     onClick={() => {
                       setConfirmDeleteId(file.id);
                       setRenamingId(null);
-                      setIsCreating(false);
+                      setCreateForm(null);
                     }}
                     title={`Delete ${file.name}`}
                     aria-label={`Delete ${file.name}`}

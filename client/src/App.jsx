@@ -15,6 +15,7 @@ import {
 } from './utils/fileHelpers.js';
 import { useFileEvents } from './hooks/useFileEvents.js';
 import { loadDisplayUser, saveDisplayUser } from './utils/userIdentity.js';
+import { FOLDER_MARKER, isFolderMarker } from './utils/fileTree.js';
 import { downloadZip } from './utils/downloadZip.js';
 import { readFolder } from './utils/readFolder.js';
 import * as workspaceApi from './api/workspaceApi.js';
@@ -61,7 +62,8 @@ function App({ account, onLogOut }) {
 
   function applyLoadedWorkspace(loadedWorkspace, key) {
     const loadedFiles = loadedWorkspace.files || [];
-    const firstFileId = loadedFiles[0]?.id ?? null;
+    const firstFile = loadedFiles.find((file) => !isFolderMarker(file));
+    const firstFileId = firstFile?.id ?? null;
 
     setWorkspace({
       id: loadedWorkspace.id,
@@ -264,6 +266,42 @@ function App({ account, onLogOut }) {
     }
   }
 
+  async function handleCreateFolder(folderPath) {
+    if (!workspace) {
+      return { ok: false, error: 'Workspace is not loaded yet.' };
+    }
+    if (files.some((file) => file.name.startsWith(`${folderPath}/`))) {
+      return { ok: false, error: 'This folder already exists.' };
+    }
+
+    const markerName = `${folderPath}/${FOLDER_MARKER}`;
+    if (!validateFileName(markerName, files).valid) {
+      return { ok: false, error: 'Use a folder name like components.' };
+    }
+
+    try {
+      const markerFile = await workspaceApi.createFile(
+        workspace.id,
+        { name: markerName },
+        workspace.accessKey
+      );
+      addFile(markerFile);
+      return { ok: true, error: null };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  }
+
+  // Deletes the hidden marker files, which makes an empty folder disappear.
+  async function handleDeleteEmptyFolder(folderPath) {
+    const markers = files.filter(
+      (file) => file.name.startsWith(folderPath) && isFolderMarker(file)
+    );
+    for (const marker of markers) {
+      await handleDeleteFile(marker.id);
+    }
+  }
+
   // Returns a short message for the Files panel to show.
   async function handleImportFolder(pickedFiles) {
     if (!workspace) return 'Workspace is not loaded yet.';
@@ -456,6 +494,8 @@ function App({ account, onLogOut }) {
         onUpdateUserName={handleUpdateUserName}
         onSelectFile={handleSelectFile}
         onCreateFile={handleCreateFile}
+        onCreateFolder={handleCreateFolder}
+        onDeleteEmptyFolder={handleDeleteEmptyFolder}
         onImportFolder={handleImportFolder}
         onDownloadZip={handleDownloadZip}
         onRenameFile={handleRenameFile}

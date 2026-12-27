@@ -3,6 +3,7 @@ const ICON_PATHS = {
   sidebar: 'M4 5h16v14H4zM9 5v14',
   files: 'M14 3H6v18h12V7zM14 3v4h4',
   folder: 'M3 6h6l2 2h10v11H3z',
+  folderPlus: 'M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5',
   folderOpen: 'M3 19V6h6l2 2h8v3M3 19l3-8h16l-3 8z',
   people:
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c2.1.8 3.5 2.8 3.5 5.6',
