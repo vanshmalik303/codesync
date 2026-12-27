@@ -152,8 +152,6 @@ server/
   tests/
 ```
 
-`experiments/` holds an early Yjs test and is not part of the app.
-
 ## API
 
 Every route except the health check and the login routes needs a login. Routes with a workspace ID also need the workspace key in the `x-workspace-key` header.
