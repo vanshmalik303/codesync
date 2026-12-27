@@ -1,3 +1,5 @@
+import Icon from './Icon.jsx';
+
 function EditorTabs({ openFiles, activeFileId, onSelectTab, onCloseTab }) {
   return (
     <div className="editor-tabs" role="tablist" aria-label="Open files">
@@ -20,12 +22,12 @@ function EditorTabs({ openFiles, activeFileId, onSelectTab, onCloseTab }) {
             </button>
             <button
               type="button"
-              className="editor-tab__close"
+              className="icon-btn"
               onClick={() => onCloseTab(file.id)}
               aria-label={`Close ${file.name}`}
               title={`Close ${file.name}`}
             >
-              ×
+              <Icon name="close" size={14} />
             </button>
           </div>
         );

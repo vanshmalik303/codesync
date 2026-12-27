@@ -1,36 +1,42 @@
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
-function StatusBar({ activeFile, settings, collabStatus, collaboratorCount }) {
-  const activeLanguageId = activeFile ? activeFile.language : settings.language;
-  const activeLang = SUPPORTED_LANGUAGES.find(
-    (lang) => lang.id === activeLanguageId
-  );
-  const displayLanguage = activeLang ? activeLang.label : activeLanguageId;
+function getConnectionStatus(activeFile, collabStatus) {
+  if (!activeFile) return { tone: 'idle', label: 'No file open' };
+  if (collabStatus.synced) return { tone: 'success', label: 'Synced' };
+  if (collabStatus.status === 'connected') {
+    return { tone: 'pending', label: 'Syncing…' };
+  }
+  if (collabStatus.status === 'connecting') {
+    return { tone: 'pending', label: 'Connecting…' };
+  }
+  return { tone: 'danger', label: 'Offline, reconnecting…' };
+}
 
-  const statusLabel = !activeFile
-    ? '● Idle'
-    : collabStatus.synced
-      ? '● Synced'
-      : collabStatus.status === 'connected'
-        ? '● Connected (syncing...)'
-        : collabStatus.status === 'connecting'
-          ? '● Connecting...'
-          : '● Disconnected — Reconnecting...';
+function StatusBar({ activeFile, settings, collabStatus, collaboratorCount }) {
+  const status = getConnectionStatus(activeFile, collabStatus);
+  const language = SUPPORTED_LANGUAGES.find(
+    (lang) => lang.id === activeFile?.language
+  );
 
   return (
     <footer className="status-bar">
-      <div className="status-bar__left">
-        <span className="status-bar__status">{statusLabel}</span>
-        <span>{activeFile ? activeFile.name : 'No file'}</span>
+      <div className="status-bar__group">
+        <span className={`status-bar__status is-${status.tone}`}>
+          {status.label}
+        </span>
         {activeFile && <span>{collaboratorCount} online</span>}
       </div>
 
-      <div className="status-bar__right">
-        <span>{settings.fontSize}px</span>
-        <span>Wrap: {settings.wordWrap ? 'On' : 'Off'}</span>
-        <span>UTF-8</span>
-        <span>{activeFile ? displayLanguage : 'Plain Text'}</span>
-      </div>
+      {activeFile && (
+        <div className="status-bar__group">
+          <span className="status-bar__detail">{settings.fontSize}px</span>
+          <span className="status-bar__detail">
+            Wrap {settings.wordWrap ? 'on' : 'off'}
+          </span>
+          <span className="status-bar__detail">UTF-8</span>
+          <span>{language?.label ?? activeFile.language}</span>
+        </div>
+      )}
     </footer>
   );
 }

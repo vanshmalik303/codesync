@@ -5,10 +5,15 @@ import {
   SUPPORTED_LANGUAGES,
 } from '../config/editorConfig.js';
 
+// The files panel draws its own header because it includes the New file button.
+const PANEL_TITLES = {
+  collaborators: 'People',
+  settings: 'Settings',
+};
+
 function Sidebar({
   activePanel,
   isOpen,
-  workspaceId,
   files,
   activeFileId,
   newFileTrigger,
@@ -29,9 +34,11 @@ function Sidebar({
 
   return (
     <aside className="sidebar" aria-label="Sidebar">
-      <div className="sidebar__header">
-        <span>{activePanel.toUpperCase()}</span>
-      </div>
+      {PANEL_TITLES[activePanel] && (
+        <div className="sidebar__header">
+          <h2>{PANEL_TITLES[activePanel]}</h2>
+        </div>
+      )}
 
       {activePanel === 'explorer' && (
         <FileExplorer
@@ -53,7 +60,7 @@ function Sidebar({
             </label>
             <select
               id="sidebar-language"
-              className="setting-select"
+              className="input"
               value={settings.language}
               onChange={(e) => onUpdateSetting('language', e.target.value)}
             >
@@ -66,13 +73,11 @@ function Sidebar({
           </div>
 
           <div className="setting-group">
-            <span className="setting-label">
-              Font Size ({settings.fontSize}px)
-            </span>
+            <span className="setting-label">Font size</span>
             <div className="setting-stepper">
               <button
                 type="button"
-                className="setting-stepper__btn"
+                className="icon-btn"
                 onClick={() =>
                   onUpdateSetting(
                     'fontSize',
@@ -87,7 +92,7 @@ function Sidebar({
               <span className="setting-stepper__val">{settings.fontSize}px</span>
               <button
                 type="button"
-                className="setting-stepper__btn"
+                className="icon-btn"
                 onClick={() =>
                   onUpdateSetting(
                     'fontSize',
@@ -103,7 +108,7 @@ function Sidebar({
           </div>
 
           <label className="setting-toggle">
-            <span>Word Wrap</span>
+            <span>Word wrap</span>
             <input
               type="checkbox"
               checked={settings.wordWrap}
@@ -122,31 +127,21 @@ function Sidebar({
 
           <button
             type="button"
-            className="setting-reset-btn"
+            className="btn"
             onClick={onResetSettings}
           >
-            Reset to Defaults
+            Reset to defaults
           </button>
         </div>
       )}
 
       {activePanel === 'collaborators' && (
         <CollaboratorsPanel
-          workspaceId={workspaceId}
           currentUser={currentUser}
           collaborators={collaborators}
           onUpdateUserName={onUpdateUserName}
         />
       )}
-
-      {activePanel !== 'explorer' &&
-        activePanel !== 'settings' &&
-        activePanel !== 'collaborators' && (
-          <div className="sidebar__placeholder">
-            <p>{activePanel} panel placeholder.</p>
-            <p className="sidebar__hint">Will be wired in upcoming tasks.</p>
-          </div>
-        )}
     </aside>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Icon from './Icon.jsx';
 
 const EXTENSION_BADGES = {
   javascript: 'JS',
@@ -100,16 +101,16 @@ function FileExplorer({
 
   return (
     <div className="file-explorer">
-      <div className="file-explorer__toolbar">
-        <span className="sidebar__folder">▾ WORKSPACE FILES</span>
+      <div className="sidebar__header">
+        <h2>Files</h2>
         <button
           type="button"
-          className="file-explorer__new-btn"
+          className="icon-btn"
           onClick={startCreate}
-          title="New File"
-          aria-label="New File"
+          title="New file (Alt+N)"
+          aria-label="New file (Alt+N)"
         >
-          +
+          <Icon name="plus" />
         </button>
       </div>
 
@@ -117,7 +118,7 @@ function FileExplorer({
         <form className="file-explorer__form" onSubmit={submitCreate}>
           <input
             type="text"
-            className="file-explorer__input"
+            className="input"
             value={newFileName}
             onChange={(e) => {
               setNewFileName(e.target.value);
@@ -134,14 +135,14 @@ function FileExplorer({
           <div className="file-explorer__form-actions">
             <button
               type="submit"
-              className="file-explorer__action-btn"
+              className="btn"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Adding...' : 'Add'}
+              {isSubmitting ? 'Adding…' : 'Add'}
             </button>
             <button
               type="button"
-              className="file-explorer__action-btn"
+              className="btn"
               onClick={cancelCreate}
               disabled={isSubmitting}
             >
@@ -158,10 +159,10 @@ function FileExplorer({
 
       {files.length === 0 ? (
         <div className="file-explorer__empty">
-          No files yet. Click + to create one.
+          No files yet. Create one to start coding.
         </div>
       ) : (
-        <ul className="sidebar__list">
+        <ul className="file-explorer__list">
           {files.map((file) => {
             const badge = EXTENSION_BADGES[file.language] || 'TXT';
             const isActive = file.id === activeFileId;
@@ -177,7 +178,7 @@ function FileExplorer({
                   >
                     <input
                       type="text"
-                      className="file-explorer__input"
+                      className="input"
                       value={renameValue}
                       onChange={(e) => {
                         setRenameValue(e.target.value);
@@ -193,14 +194,14 @@ function FileExplorer({
                     <div className="file-explorer__form-actions">
                       <button
                         type="submit"
-                        className="file-explorer__action-btn"
+                        className="btn"
                         disabled={isSubmitting}
                       >
-                        {isSubmitting ? 'Saving...' : 'Save'}
+                        {isSubmitting ? 'Saving…' : 'Save'}
                       </button>
                       <button
                         type="button"
-                        className="file-explorer__action-btn"
+                        className="btn"
                         onClick={cancelRename}
                         disabled={isSubmitting}
                       >
@@ -226,19 +227,19 @@ function FileExplorer({
                   <div className="file-explorer__confirm-actions">
                     <button
                       type="button"
-                      className="file-explorer__action-btn is-danger"
+                      className="btn btn--danger"
                       onClick={() => handleConfirmDelete(file.id)}
                       disabled={isSubmitting}
                     >
-                      {isSubmitting ? '...' : 'Yes'}
+                      {isSubmitting ? 'Deleting…' : 'Delete'}
                     </button>
                     <button
                       type="button"
-                      className="file-explorer__action-btn"
+                      className="btn"
                       onClick={() => setConfirmDeleteId(null)}
                       disabled={isSubmitting}
                     >
-                      No
+                      Cancel
                     </button>
                   </div>
                 </li>
@@ -252,9 +253,7 @@ function FileExplorer({
               >
                 <button
                   type="button"
-                  className={`sidebar__item file-explorer__btn ${
-                    isActive ? 'is-active' : ''
-                  }`}
+                  className="file-explorer__btn"
                   onClick={() => onSelectFile(file.id)}
                   aria-current={isActive ? 'true' : undefined}
                 >
@@ -269,16 +268,16 @@ function FileExplorer({
                 <div className="file-explorer__row-actions">
                   <button
                     type="button"
-                    className="file-explorer__icon-btn"
+                    className="icon-btn"
                     onClick={() => startRename(file)}
                     title={`Rename ${file.name}`}
                     aria-label={`Rename ${file.name}`}
                   >
-                    ✎
+                    <Icon name="edit" size={14} />
                   </button>
                   <button
                     type="button"
-                    className="file-explorer__icon-btn"
+                    className="icon-btn"
                     onClick={() => {
                       setConfirmDeleteId(file.id);
                       setRenamingId(null);
@@ -287,7 +286,7 @@ function FileExplorer({
                     title={`Delete ${file.name}`}
                     aria-label={`Delete ${file.name}`}
                   >
-                    🗑
+                    <Icon name="trash" size={14} />
                   </button>
                 </div>
               </li>

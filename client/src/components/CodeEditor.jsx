@@ -3,6 +3,7 @@ import Editor from '@monaco-editor/react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { MonacoBinding } from 'y-monaco';
+import { registerEditorThemes } from '../config/editorTheme.js';
 
 const YJS_WS_URL =
   import.meta.env.VITE_YJS_WS_URL || 'ws://localhost:5001/yjs';
@@ -187,7 +188,8 @@ function CodeEditor({
       key={`${workspaceId}:${fileId}`}
       height="100%"
       width="100%"
-      theme={settings.theme === 'light' ? 'vs' : 'vs-dark'}
+      theme={`codesync-${settings.theme}`}
+      beforeMount={registerEditorThemes}
       path={fileId}
       language={settings.language}
       onMount={handleEditorMount}

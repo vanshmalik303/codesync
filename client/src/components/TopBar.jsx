@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import Avatar from './Avatar.jsx';
+import Icon from './Icon.jsx';
+import Logo from './Logo.jsx';
+
+const MAX_VISIBLE_AVATARS = 4;
 
 function TopBar({
   workspaceId,
@@ -29,75 +34,77 @@ function TopBar({
     }
   }
 
+  const sidebarLabel = `${isSidebarOpen ? 'Hide' : 'Show'} sidebar (Alt+B)`;
+  const themeLabel = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`;
+  const hiddenCount = collaborators.length - MAX_VISIBLE_AVATARS;
+
   return (
     <header className="top-bar">
-      <div className="top-bar__left">
+      <div className="top-bar__group">
         <button
           type="button"
-          className="top-bar__menu-btn"
+          className="icon-btn"
           onClick={onToggleSidebar}
-          aria-label={isSidebarOpen ? 'Hide sidebar (Alt+B)' : 'Show sidebar (Alt+B)'}
-          title={isSidebarOpen ? 'Hide sidebar (Alt+B)' : 'Show sidebar (Alt+B)'}
+          aria-label={sidebarLabel}
+          title={sidebarLabel}
         >
-          ☰
+          <Icon name="sidebar" size={18} />
         </button>
-        <span className="top-bar__brand">CodeSync</span>
-        <span className="top-bar__workspace" title={workspaceName || undefined}>
-          {isLoading ? 'Loading workspace...' : workspaceName || 'No workspace'}
+        <span className="top-bar__brand">
+          <Logo />
+          CodeSync
+        </span>
+        <span className="top-bar__workspace" title={workspaceName}>
+          {isLoading ? 'Opening workspace…' : workspaceName || 'No workspace'}
         </span>
       </div>
 
-      <div className="top-bar__right">
+      <div className="top-bar__group">
         {collaborators.length > 0 && (
           <div
-            className="top-bar__presence"
-            title={collaborators.map((c) => c.name).join(', ')}
+            className="avatar-stack"
+            role="img"
+            aria-label={`${collaborators.length} online: ${collaborators
+              .map((user) => user.name)
+              .join(', ')}`}
           >
-            <div className="top-bar__dots">
-              {collaborators.slice(0, 5).map((user) => (
-                <span
-                  key={user.clientId}
-                  className="top-bar__dot"
-                  style={{ backgroundColor: user.color }}
-                  title={user.isLocal ? `${user.name} (You)` : user.name}
-                />
-              ))}
-            </div>
-            <span className="top-bar__presence-count">
-              {collaborators.length} online
-            </span>
+            {collaborators.slice(0, MAX_VISIBLE_AVATARS).map((user) => (
+              <Avatar key={user.clientId} user={user} />
+            ))}
+            {hiddenCount > 0 && (
+              <span className="avatar avatar--more">+{hiddenCount}</span>
+            )}
           </div>
         )}
 
         <button
           type="button"
-          className="top-bar__action-btn"
-          onClick={handleCopyLink}
-          disabled={!workspaceId || isLoading}
-          aria-label="Copy workspace link"
-          title="Copy workspace link"
-        >
-          {copied ? 'Copied!' : 'Copy Link'}
-        </button>
-
-        <button
-          type="button"
-          className="top-bar__action-btn"
+          className="icon-btn"
           onClick={onToggleTheme}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          aria-label={themeLabel}
+          title={themeLabel}
         >
-          {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
         </button>
 
         <button
           type="button"
-          className="top-bar__new-ws-btn"
+          className="btn top-bar__new-btn"
           onClick={onNewWorkspace}
           disabled={isLoading}
-          aria-label="Create new workspace"
         >
-          + New Workspace
+          New workspace
+        </button>
+
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={handleCopyLink}
+          disabled={!workspaceId || isLoading}
+          title="Anyone with this link can edit"
+        >
+          <Icon name={copied ? 'check' : 'link'} />
+          {copied ? 'Link copied' : 'Copy link'}
         </button>
       </div>
     </header>

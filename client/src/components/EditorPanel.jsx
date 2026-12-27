@@ -1,5 +1,7 @@
 import CodeEditor from './CodeEditor.jsx';
 import EditorTabs from './EditorTabs.jsx';
+import Icon from './Icon.jsx';
+import Logo from './Logo.jsx';
 import { SUPPORTED_LANGUAGES } from '../config/editorConfig.js';
 
 function EditorPanel({
@@ -29,93 +31,92 @@ function EditorPanel({
   return (
     <section className="editor-panel" aria-label="Editor">
       {apiError && (
-        <div className="editor-panel__error-banner" role="alert">
+        <div className="banner banner--danger" role="alert">
           <span>{apiError}</span>
-          <div className="editor-panel__banner-actions">
-            {!workspaceId && (
-              <button
-                type="button"
-                className="editor-panel__retry-btn"
-                onClick={onRetryConnection}
-                disabled={isLoading}
-              >
-                Retry
-              </button>
-            )}
-            <button
-              type="button"
-              className="editor-panel__error-close"
-              onClick={onDismissError}
-              aria-label="Dismiss error"
-            >
-              ×
-            </button>
-          </div>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onDismissError}
+            aria-label="Dismiss error"
+          >
+            <Icon name="close" />
+          </button>
         </div>
       )}
 
       {showCollabWarning && (
-        <div className="editor-panel__warning-banner" role="status">
-          Collaboration disconnected — reconnecting automatically. Edits will sync once reconnected.
+        <div className="banner banner--warning" role="status">
+          You are offline. Keep typing: your edits will sync when the connection
+          returns.
         </div>
       )}
 
-      <div className="editor-panel__header">
-        <EditorTabs
-          openFiles={openFiles}
-          activeFileId={activeFile?.id ?? null}
-          onSelectTab={onSelectTab}
-          onCloseTab={onCloseTab}
-        />
+      {openFiles.length > 0 && (
+        <div className="editor-panel__header">
+          <EditorTabs
+            openFiles={openFiles}
+            activeFileId={activeFile?.id ?? null}
+            onSelectTab={onSelectTab}
+            onCloseTab={onCloseTab}
+          />
 
-        {activeFile && (
-          <div className="editor-panel__controls">
-            <label
-              htmlFor="language-select"
-              className="editor-panel__lang-label"
-            >
-              Language
-            </label>
-            <select
-              id="language-select"
-              className="editor-panel__lang-select"
-              value={activeFile.language}
-              onChange={(e) => onUpdateSetting('language', e.target.value)}
-            >
-              {SUPPORTED_LANGUAGES.map((lang) => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
+          {activeFile && (
+            <div className="editor-panel__controls">
+              <select
+                aria-label="File language"
+                className="input"
+                value={activeFile.language}
+                onChange={(e) => onUpdateSetting('language', e.target.value)}
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.id} value={lang.id}>
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="editor-panel__empty">
-          <h2>Loading workspace...</h2>
-          <p>Connecting to CodeSync backend.</p>
+          <Logo size={40} isAnimated />
+          <h2>Opening your workspace</h2>
+          <p>The first visit can take up to a minute while the server starts.</p>
+        </div>
+      ) : !workspaceId ? (
+        <div className="editor-panel__empty">
+          <Logo size={40} />
+          <h2>Your workspace did not open</h2>
+          <p>The server may still be starting. Wait a moment, then try again.</p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={onRetryConnection}
+          >
+            Try again
+          </button>
         </div>
       ) : !hasFiles ? (
         <div className="editor-panel__empty">
-          <h2>This workspace is empty</h2>
-          <p>Create your first file to start coding and collaborating.</p>
+          <Logo size={40} />
+          <h2>Start with a file</h2>
+          <p>Create one, then copy the link to code with someone else.</p>
           <button
             type="button"
-            className="editor-panel__cta-btn"
+            className="btn btn--primary"
             onClick={onRequestNewFile}
           >
-            + Create First File (Alt+N)
+            <Icon name="plus" />
+            Create file
           </button>
         </div>
       ) : !activeFile ? (
         <div className="editor-panel__empty">
+          <Logo size={40} />
           <h2>No file open</h2>
-          <p>
-            Select a file from the Explorer sidebar or press Alt+N to create
-            one.
-          </p>
+          <p>Pick a file from the sidebar, or press Alt+N to create one.</p>
         </div>
       ) : (
         <div className="editor-panel__body">
