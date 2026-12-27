@@ -13,6 +13,7 @@ import {
   detectLanguageFromFilename,
   validateFileName,
 } from './utils/fileHelpers.js';
+import { useFileEvents } from './hooks/useFileEvents.js';
 import { loadDisplayUser, saveDisplayUser } from './utils/userIdentity.js';
 import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
@@ -181,6 +182,55 @@ function App({ account, onLogOut }) {
     }
   }
 
+  // The next three functions update the file list on screen. They run for our own
+  // changes and for changes made by other people, so they are safe to run twice.
+  function addFile(newFile) {
+    setFiles((prevFiles) => {
+      const isAlreadyListed = prevFiles.some((file) => file.id === newFile.id);
+      return isAlreadyListed ? prevFiles : [...prevFiles, newFile];
+    });
+  }
+
+  function changeFile(changedFile) {
+    setFiles((prevFiles) =>
+      prevFiles.map((file) =>
+        file.id === changedFile.id ? { ...file, ...changedFile } : file
+      )
+    );
+  }
+
+  function removeFile(fileId) {
+    setFiles((prevFiles) => prevFiles.filter((file) => file.id !== fileId));
+    handleCloseTab(fileId);
+  }
+
+  // Loads the full list again, in case we missed changes while disconnected.
+  async function reloadFiles() {
+    try {
+      const latest = await workspaceApi.getWorkspace(
+        workspace.id,
+        workspace.accessKey
+      );
+      setFiles(latest.files);
+    } catch (err) {
+      setApiError(err.message);
+    }
+  }
+
+  function handleFileEvent({ type, payload }) {
+    if (type === 'joined') reloadFiles();
+    if (type === 'file-created') addFile(payload);
+    if (type === 'file-renamed') changeFile(payload);
+    if (type === 'file-deleted') removeFile(payload.id);
+  }
+
+  useFileEvents({
+    workspaceId: workspace?.id,
+    accessKey: workspace?.accessKey,
+    sessionId: account.sessionId,
+    onEvent: handleFileEvent,
+  });
+
   async function handleCreateFile(rawName) {
     if (!workspace) {
       return { ok: false, error: 'Workspace is not loaded yet.' };
@@ -202,7 +252,7 @@ function App({ account, onLogOut }) {
         workspace.accessKey
       );
 
-      setFiles((prevFiles) => [...prevFiles, createdFile]);
+      addFile(createdFile);
       setOpenFileIds((prevIds) => [...prevIds, createdFile.id]);
       setActiveFileId(createdFile.id);
       return { ok: true, error: null };
@@ -232,9 +282,7 @@ function App({ account, onLogOut }) {
         workspace.accessKey
       );
 
-      setFiles((prevFiles) =>
-        prevFiles.map((file) => (file.id === fileId ? updatedFile : file))
-      );
+      changeFile(updatedFile);
       return { ok: true, error: null };
     } catch (err) {
       return { ok: false, error: err.message };
@@ -246,21 +294,7 @@ function App({ account, onLogOut }) {
 
     try {
       await workspaceApi.deleteFile(workspace.id, fileId, workspace.accessKey);
-
-      const remainingFiles = files.filter((file) => file.id !== fileId);
-      const closedTabIndex = openFileIds.indexOf(fileId);
-      const remainingOpenIds = openFileIds.filter((id) => id !== fileId);
-
-      setFiles(remainingFiles);
-      setOpenFileIds(remainingOpenIds);
-
-      if (fileId === activeFileId) {
-        const nextIndex = Math.min(
-          closedTabIndex === -1 ? 0 : closedTabIndex,
-          remainingOpenIds.length - 1
-        );
-        setActiveFileId(remainingOpenIds[nextIndex] ?? null);
-      }
+      removeFile(fileId);
     } catch (err) {
       setApiError(err.message);
     }

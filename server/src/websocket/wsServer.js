@@ -1,4 +1,5 @@
 import { WebSocket, WebSocketServer } from 'ws';
+import { ensureWorkspaceAuthorized } from '../services/workspaceService.js';
 import {
   getRoomMembers,
   getRoomStats,
@@ -15,7 +16,7 @@ function sendJson(ws, data) {
   }
 }
 
-function broadcastToRoom(workspaceId, data) {
+export function broadcastToRoom(workspaceId, data) {
   const serialized = JSON.stringify(data);
   const members = getRoomMembers(workspaceId);
 
@@ -26,7 +27,7 @@ function broadcastToRoom(workspaceId, data) {
   }
 }
 
-function handleMessage(ws, rawData) {
+async function handleMessage(ws, rawData) {
   let message;
   try {
     message = JSON.parse(rawData.toString());
@@ -56,6 +57,16 @@ function handleMessage(ws, rawData) {
       });
       return;
     }
+
+    try {
+      await ensureWorkspaceAuthorized(payload.workspaceId, payload.accessKey);
+    } catch {
+      // The browser reconnects by itself, so a short database problem fixes itself.
+      ws.close(1008, 'Could not join this workspace.');
+      return;
+    }
+    // The person may have left while we were checking their key.
+    if (ws.readyState !== WebSocket.OPEN) return;
 
     const result = joinRoom(ws, payload.workspaceId);
     console.log(
@@ -126,7 +137,7 @@ function handleMessage(ws, rawData) {
 }
 
 /**
- * Creates a WebSocketServer in noServer mode for the Task 14-15 raw ws learning panel.
+ * Creates the WebSocketServer that tells people about file list changes.
  */
 export function createRawWebSocketServer() {
   const wss = new WebSocketServer({

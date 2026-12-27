@@ -50,7 +50,7 @@ function validateIdentifierOrThrow(id, label) {
   return id.trim();
 }
 
-async function ensureWorkspaceAuthorized(workspaceId, accessKey) {
+export async function ensureWorkspaceAuthorized(workspaceId, accessKey) {
   const validId = validateIdentifierOrThrow(workspaceId, 'workspace ID');
   const workspace = await prisma.workspace.findUnique({
     where: { id: validId },

@@ -1,7 +1,16 @@
 import * as workspaceService from '../services/workspaceService.js';
+import { broadcastToRoom } from '../websocket/wsServer.js';
 
 function getAccessKey(req) {
   return req.headers['x-workspace-key'];
+}
+
+/** Tells everyone in the workspace about a file. The code inside is not sent. */
+function announceFile(req, type, { id, name, language }) {
+  broadcastToRoom(req.params.workspaceId, {
+    type,
+    payload: { id, name, language },
+  });
 }
 
 export async function createWorkspace(req, res, next) {
@@ -32,6 +41,7 @@ export async function createFile(req, res, next) {
       req.body,
       getAccessKey(req)
     );
+    announceFile(req, 'file-created', file);
     res.status(201).json({ success: true, data: file });
   } catch (err) {
     next(err);
@@ -46,6 +56,7 @@ export async function updateFile(req, res, next) {
       req.body,
       getAccessKey(req)
     );
+    announceFile(req, 'file-renamed', file);
     res.status(200).json({ success: true, data: file });
   } catch (err) {
     next(err);
@@ -59,6 +70,7 @@ export async function deleteFile(req, res, next) {
       req.params.fileId,
       getAccessKey(req)
     );
+    announceFile(req, 'file-deleted', { id: req.params.fileId });
     res.status(200).json({ success: true, data: result });
   } catch (err) {
     next(err);
