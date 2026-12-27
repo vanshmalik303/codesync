@@ -267,6 +267,8 @@ export function createYjsWebSocketServer() {
       return;
     }
 
+    // Hold incoming frames: the client sends its only sync request before this check ends.
+    ws.pause();
     try {
       const authorized = await authorizeYjsRoom(roomName, accessKey);
       if (!authorized) {
@@ -276,6 +278,8 @@ export function createYjsWebSocketServer() {
     } catch {
       ws.close(1011, 'Authorization check failed.');
       return;
+    } finally {
+      ws.resume();
     }
 
     handleYjsConnection(ws, roomName);
