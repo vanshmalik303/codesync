@@ -15,6 +15,7 @@ import {
 } from './utils/fileHelpers.js';
 import { useFileEvents } from './hooks/useFileEvents.js';
 import { loadDisplayUser, saveDisplayUser } from './utils/userIdentity.js';
+import { readFolder } from './utils/readFolder.js';
 import * as workspaceApi from './api/workspaceApi.js';
 import './App.css';
 
@@ -219,6 +220,7 @@ function App({ account, onLogOut }) {
 
   function handleFileEvent({ type, payload }) {
     if (type === 'joined') reloadFiles();
+    if (type === 'files-imported') reloadFiles();
     if (type === 'file-created') addFile(payload);
     if (type === 'file-renamed') changeFile(payload);
     if (type === 'file-deleted') removeFile(payload.id);
@@ -258,6 +260,28 @@ function App({ account, onLogOut }) {
       return { ok: true, error: null };
     } catch (err) {
       return { ok: false, error: err.message };
+    }
+  }
+
+  // Returns a short message for the Files panel to show.
+  async function handleImportFolder(pickedFiles) {
+    if (!workspace) return 'Workspace is not loaded yet.';
+
+    try {
+      const { files: newFiles, skippedCount } = await readFolder(pickedFiles);
+      if (newFiles.length === 0) return 'No code files found in this folder.';
+
+      const { importedCount } = await workspaceApi.importFiles(
+        workspace.id,
+        newFiles,
+        workspace.accessKey
+      );
+      await reloadFiles();
+
+      const alreadyHereCount = newFiles.length - importedCount;
+      return `Imported ${importedCount} files. Skipped ${skippedCount + alreadyHereCount}.`;
+    } catch (err) {
+      return err.message;
     }
   }
 
@@ -415,6 +439,7 @@ function App({ account, onLogOut }) {
         onUpdateUserName={handleUpdateUserName}
         onSelectFile={handleSelectFile}
         onCreateFile={handleCreateFile}
+        onImportFolder={handleImportFolder}
         onRenameFile={handleRenameFile}
         onDeleteFile={handleDeleteFile}
         settings={effectiveSettings}

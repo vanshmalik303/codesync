@@ -48,6 +48,20 @@ export async function createFile(req, res, next) {
   }
 }
 
+export async function importFiles(req, res, next) {
+  try {
+    const result = await workspaceService.importFiles(
+      req.params.workspaceId,
+      req.body,
+      getAccessKey(req)
+    );
+    broadcastToRoom(req.params.workspaceId, { type: 'files-imported' });
+    res.status(201).json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateFile(req, res, next) {
   try {
     const file = await workspaceService.updateFile(

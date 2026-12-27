@@ -485,6 +485,7 @@ button:disabled {
   color: var(--danger);
 }
 
+.file-explorer__message,
 .file-explorer__empty {
   padding: 4px 14px;
   color: var(--text-muted);

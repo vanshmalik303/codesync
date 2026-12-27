@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { getTreeRows } from '../utils/fileTree.js';
 
@@ -18,6 +18,7 @@ function FileExplorer({
   newFileTrigger,
   onSelectFile,
   onCreateFile,
+  onImportFolder,
   onRenameFile,
   onDeleteFile,
 }) {
@@ -34,6 +35,9 @@ function FileExplorer({
 
   const [closedFolders, setClosedFolders] = useState([]);
 
+  const folderInputRef = useRef(null);
+  const [importMessage, setImportMessage] = useState(null);
+
   useEffect(() => {
     if (newFileTrigger > 0) {
       startCreate();
@@ -44,6 +48,16 @@ function FileExplorer({
     setClosedFolders((prev) =>
       prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path]
     );
+  }
+
+  async function handleFolderPicked(event) {
+    // Copy the list first, because clearing the input also empties it.
+    const pickedFiles = [...event.target.files];
+    event.target.value = '';
+    if (pickedFiles.length === 0) return;
+
+    setImportMessage('Importing…');
+    setImportMessage(await onImportFolder(pickedFiles));
   }
 
   function startCreate() {
@@ -114,16 +128,40 @@ function FileExplorer({
     <div className="file-explorer">
       <div className="sidebar__header">
         <h2>Files</h2>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={startCreate}
-          title="New file (Alt+N)"
-          aria-label="New file (Alt+N)"
-        >
-          <Icon name="plus" />
-        </button>
+        <div>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => folderInputRef.current.click()}
+            title="Import folder"
+            aria-label="Import folder"
+          >
+            <Icon name="upload" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={startCreate}
+            title="New file (Alt+N)"
+            aria-label="New file (Alt+N)"
+          >
+            <Icon name="plus" />
+          </button>
+        </div>
+        <input
+          ref={folderInputRef}
+          type="file"
+          webkitdirectory=""
+          hidden
+          onChange={handleFolderPicked}
+        />
       </div>
+
+      {importMessage && (
+        <p className="file-explorer__message" role="status">
+          {importMessage}
+        </p>
+      )}
 
       {isCreating && (
         <form className="file-explorer__form" onSubmit={submitCreate}>

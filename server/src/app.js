@@ -36,6 +36,13 @@ export function createApp() {
     })
   );
 
+  // Importing a folder sends many files at once, so only this route accepts more data.
+  app.use(
+    '/api/workspaces/:workspaceId/files/import',
+    requireLogin,
+    express.json({ limit: '5mb' })
+  );
+
   // Enforce a basic JSON body size limit to guard against oversized payloads.
   app.use(express.json({ limit: '100kb' }));
 

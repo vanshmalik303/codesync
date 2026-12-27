@@ -6,6 +6,7 @@ const router = Router();
 router.post('/', workspaceController.createWorkspace);
 router.get('/:workspaceId', workspaceController.getWorkspace);
 router.post('/:workspaceId/files', workspaceController.createFile);
+router.post('/:workspaceId/files/import', workspaceController.importFiles);
 router.patch('/:workspaceId/files/:fileId', workspaceController.updateFile);
 router.delete('/:workspaceId/files/:fileId', workspaceController.deleteFile);
 

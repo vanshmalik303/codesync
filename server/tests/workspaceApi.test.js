@@ -88,6 +88,17 @@ vi.mock('../src/lib/prisma.js', () => ({
         store.files.set(file.id, file);
         return file;
       },
+      findMany: async ({ where }) =>
+        Array.from(store.files.values()).filter(
+          (file) => file.workspaceId === where.workspaceId
+        ),
+      createMany: async ({ data }) => {
+        for (const file of data) {
+          const id = `file-${crypto.randomUUID()}`;
+          store.files.set(id, { id, ...file });
+        }
+        return { count: data.length };
+      },
       update: async ({ where, data }) => {
         const existing = store.files.get(where.id);
         if (!existing) return null;
@@ -162,6 +173,33 @@ describe('Workspace & File REST API', () => {
       .set('x-workspace-key', 'any-key');
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
+  });
+
+  it('imports a folder without overwriting existing files', async () => {
+    const wsRes = await request(app).post('/api/workspaces').send({});
+    const { id, accessKey } = wsRes.body.data;
+    const importFiles = (files) =>
+      request(app)
+        .post(`/api/workspaces/${id}/files/import`)
+        .set('x-workspace-key', accessKey)
+        .send({ files });
+
+    // index.js already exists in every new workspace.
+    const res = await importFiles([
+      { name: 'index.js', content: 'overwritten?' },
+      { name: 'src/big.py', content: 'x'.repeat(150 * 1024) },
+    ]);
+    expect(res.status).toBe(201);
+    expect(res.body.data.importedCount).toBe(1);
+
+    const saved = Array.from(store.files.values());
+    expect(saved.find((f) => f.name === 'index.js').content).toContain('Welcome');
+    expect(saved.find((f) => f.name === 'src/big.py').language).toBe('python');
+
+    const unsafe = await importFiles([{ name: '../a.js', content: '' }]);
+    expect(unsafe.status).toBe(400);
+    const binary = await importFiles([{ name: 'a.png', content: 'a\0b' }]);
+    expect(binary.status).toBe(400);
   });
 
   it('creates, prevents duplicates, renames, and deletes a file', async () => {

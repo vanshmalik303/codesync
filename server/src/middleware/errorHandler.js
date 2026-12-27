@@ -29,7 +29,7 @@ export function errorHandler(err, req, res, next) {
     return res.status(413).json({
       success: false,
       error: {
-        message: 'Request payload is too large (max 100kb).',
+        message: 'This is too much data to send at once.',
         statusCode: 413,
       },
     });

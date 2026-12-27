@@ -7,6 +7,8 @@ import {
   verifyAccessKey,
 } from '../utils/accessKey.js';
 
+const MAX_IMPORT_FILES = 200;
+
 const EXTENSION_TO_LANGUAGE = {
   js: 'javascript',
   jsx: 'javascript',
@@ -125,7 +127,9 @@ export async function getWorkspaceById(workspaceId, accessKey) {
   const workspace = await prisma.workspace.findUnique({
     where: { id: validId },
     include: {
+      // The editor loads the code itself, so the list only needs these fields.
       files: {
+        select: { id: true, name: true, language: true },
         orderBy: { createdAt: 'asc' },
       },
     },
@@ -196,6 +200,57 @@ export async function createFile(workspaceId, rawBody, accessKey) {
       content: content !== undefined ? content : '',
     },
   });
+}
+
+/** Adds many files at once. Files whose name is already taken are left alone. */
+export async function importFiles(workspaceId, rawBody, accessKey) {
+  const validWorkspaceId = await ensureWorkspaceAuthorized(
+    workspaceId,
+    accessKey
+  );
+  const { files } = ensurePlainObject(rawBody);
+
+  if (
+    !Array.isArray(files) ||
+    files.length === 0 ||
+    files.length > MAX_IMPORT_FILES
+  ) {
+    throw new AppError(`Send between 1 and ${MAX_IMPORT_FILES} files.`, 400);
+  }
+
+  const existingFiles = await prisma.file.findMany({
+    where: { workspaceId: validWorkspaceId },
+    select: { name: true },
+  });
+  const takenNames = new Set(
+    existingFiles.map((file) => file.name.toLowerCase())
+  );
+
+  const newFiles = [];
+  for (const file of files) {
+    const { name: rawName, content } = ensurePlainObject(file);
+    const name = validateFileNameOrThrow(rawName);
+
+    // PostgreSQL cannot store the "\0" character, and code never contains it.
+    if (typeof content !== 'string' || content.includes('\0')) {
+      throw new AppError(`"${name}" is not a text file.`, 400);
+    }
+    if (takenNames.has(name.toLowerCase())) continue;
+
+    takenNames.add(name.toLowerCase());
+    newFiles.push({
+      workspaceId: validWorkspaceId,
+      name,
+      language: detectLanguage(name),
+      content,
+    });
+  }
+
+  const { count } = await prisma.file.createMany({
+    data: newFiles,
+    skipDuplicates: true,
+  });
+  return { importedCount: count };
 }
 
 export async function updateFile(workspaceId, fileId, rawBody, accessKey) {

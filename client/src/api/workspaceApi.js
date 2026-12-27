@@ -19,6 +19,14 @@ export function createFile(workspaceId, fileData, accessKey) {
   });
 }
 
+export function importFiles(workspaceId, files, accessKey) {
+  return request(`/api/workspaces/${workspaceId}/files/import`, {
+    method: 'POST',
+    body: { files },
+    accessKey,
+  });
+}
+
 export function updateFile(workspaceId, fileId, updates, accessKey) {
   return request(`/api/workspaces/${workspaceId}/files/${fileId}`, {
     method: 'PATCH',
