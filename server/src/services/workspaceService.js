@@ -31,13 +31,27 @@ function ensurePlainObject(body) {
   return body;
 }
 
+const MAX_PATH_LENGTH = 200;
+
+/** Allows "app.js" and "src/app.js", but not "/app.js", "src//app.js" or "../app.js". */
+function isValidPath(path) {
+  if (path.length > MAX_PATH_LENGTH || path.includes('\\')) return false;
+
+  return path
+    .split('/')
+    .every(
+      (part) =>
+        part !== '' && part !== '.' && part !== '..' && part === part.trim()
+    );
+}
+
 function validateFileNameOrThrow(rawName) {
   if (typeof rawName !== 'string' || !rawName.trim()) {
     throw new AppError('File name is required and cannot be empty.', 400);
   }
   const trimmed = rawName.trim();
-  if (/[\\/]/.test(trimmed)) {
-    throw new AppError('File name cannot contain slashes.', 400);
+  if (!isValidPath(trimmed)) {
+    throw new AppError('Use a file name like app.js or src/app.js.', 400);
   }
   return trimmed;
 }

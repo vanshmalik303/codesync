@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
+import { getTreeRows } from '../utils/fileTree.js';
+
+const INDENT_PX = 14;
 
 const EXTENSION_BADGES = {
   javascript: 'JS',
@@ -29,11 +32,19 @@ function FileExplorer({
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [closedFolders, setClosedFolders] = useState([]);
+
   useEffect(() => {
     if (newFileTrigger > 0) {
       startCreate();
     }
   }, [newFileTrigger]);
+
+  function toggleFolder(path) {
+    setClosedFolders((prev) =>
+      prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path]
+    );
+  }
 
   function startCreate() {
     setIsCreating(true);
@@ -127,7 +138,7 @@ function FileExplorer({
             onKeyDown={(e) => {
               if (e.key === 'Escape') cancelCreate();
             }}
-            placeholder="e.g. app.py"
+            placeholder="app.py or src/app.py"
             autoFocus
             disabled={isSubmitting}
             aria-label="New file name"
@@ -163,7 +174,30 @@ function FileExplorer({
         </div>
       ) : (
         <ul className="file-explorer__list">
-          {files.map((file) => {
+          {getTreeRows(files, closedFolders).map((row) => {
+            const indent = { paddingLeft: row.depth * INDENT_PX };
+
+            if (row.type === 'folder') {
+              return (
+                <li
+                  key={row.path}
+                  className="file-explorer__row"
+                  style={indent}
+                >
+                  <button
+                    type="button"
+                    className="file-explorer__btn"
+                    onClick={() => toggleFolder(row.path)}
+                    aria-expanded={row.isOpen}
+                  >
+                    <Icon name={row.isOpen ? 'folderOpen' : 'folder'} />
+                    <span className="file-explorer__name">{row.name}</span>
+                  </button>
+                </li>
+              );
+            }
+
+            const { file } = row;
             const badge = EXTENSION_BADGES[file.language] || 'TXT';
             const isActive = file.id === activeFileId;
             const isRenaming = renamingId === file.id;
@@ -250,11 +284,13 @@ function FileExplorer({
               <li
                 key={file.id}
                 className={`file-explorer__row ${isActive ? 'is-active' : ''}`}
+                style={indent}
               >
                 <button
                   type="button"
                   className="file-explorer__btn"
                   onClick={() => onSelectFile(file.id)}
+                  title={file.name}
                   aria-current={isActive ? 'true' : undefined}
                 >
                   <span
@@ -262,7 +298,7 @@ function FileExplorer({
                   >
                     {badge}
                   </span>
-                  <span className="file-explorer__name">{file.name}</span>
+                  <span className="file-explorer__name">{row.name}</span>
                 </button>
 
                 <div className="file-explorer__row-actions">

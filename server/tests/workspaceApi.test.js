@@ -185,6 +185,19 @@ describe('Workspace & File REST API', () => {
       .send({ name: 'APP.PY' });
     expect(dupRes.status).toBe(400);
 
+    // Files can live in folders, but not outside the workspace
+    const folderRes = await request(app)
+      .post(`/api/workspaces/${wsId}/files`)
+      .set('x-workspace-key', accessKey)
+      .send({ name: 'src/app.py' });
+    expect(folderRes.status).toBe(201);
+
+    const unsafeRes = await request(app)
+      .post(`/api/workspaces/${wsId}/files`)
+      .set('x-workspace-key', accessKey)
+      .send({ name: '../app.py' });
+    expect(unsafeRes.status).toBe(400);
+
     // Rename file (200)
     const renameRes = await request(app)
       .patch(`/api/workspaces/${wsId}/files/${fileId}`)

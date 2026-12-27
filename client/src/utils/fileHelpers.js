@@ -31,6 +31,20 @@ export function detectLanguageFromFilename(filename) {
   return EXTENSION_TO_LANGUAGE[ext] || 'plaintext';
 }
 
+const MAX_PATH_LENGTH = 200;
+
+/** Allows "app.js" and "src/app.js", but not "/app.js", "src//app.js" or "../app.js". */
+function isValidPath(path) {
+  if (path.length > MAX_PATH_LENGTH || path.includes('\\')) return false;
+
+  return path
+    .split('/')
+    .every(
+      (part) =>
+        part !== '' && part !== '.' && part !== '..' && part === part.trim()
+    );
+}
+
 /**
  * Validates a file name for emptiness, invalid characters, and duplicates.
  * Pass excludeFileId when renaming so a file does not conflict with itself.
@@ -46,11 +60,11 @@ export function validateFileName(rawName, files, excludeFileId = null) {
     };
   }
 
-  if (/[\\/]/.test(trimmed)) {
+  if (!isValidPath(trimmed)) {
     return {
       valid: false,
       normalizedName: trimmed,
-      error: 'Folders are not supported yet (no slashes).',
+      error: 'Use a name like app.js or src/app.js.',
     };
   }
 

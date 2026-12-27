@@ -1,4 +1,5 @@
 import Icon from './Icon.jsx';
+import { getShortName } from '../utils/fileTree.js';
 
 function EditorTabs({ openFiles, activeFileId, onSelectTab, onCloseTab }) {
   return (
@@ -17,8 +18,9 @@ function EditorTabs({ openFiles, activeFileId, onSelectTab, onCloseTab }) {
               aria-selected={isActive}
               className="editor-tab__btn"
               onClick={() => onSelectTab(file.id)}
+              title={file.name}
             >
-              {file.name}
+              {getShortName(file.name)}
             </button>
             <button
               type="button"

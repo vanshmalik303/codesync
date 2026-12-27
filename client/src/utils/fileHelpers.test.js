@@ -25,10 +25,16 @@ describe('validateFileName', () => {
     expect(result.error).toMatch(/empty/i);
   });
 
-  it('rejects names containing slashes', () => {
-    const result = validateFileName('src/index.js', existingFiles);
-    expect(result.valid).toBe(false);
-    expect(result.error).toMatch(/slashes/i);
+  it('accepts a file inside folders', () => {
+    const result = validateFileName('src/pages/index.js', existingFiles);
+    expect(result.valid).toBe(true);
+  });
+
+  it('rejects broken or unsafe paths', () => {
+    const badPaths = ['/a.js', 'src/', 'src//a.js', '../a.js', 'src\\a.js'];
+    for (const path of badPaths) {
+      expect(validateFileName(path, existingFiles).valid).toBe(false);
+    }
   });
 
   it('prevents duplicate file names case-insensitively', () => {
