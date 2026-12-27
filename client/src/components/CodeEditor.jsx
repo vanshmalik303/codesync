@@ -226,7 +226,11 @@ function CodeEditor({
         fontSize: settings.fontSize,
         wordWrap: settings.wordWrap ? 'on' : 'off',
         tabSize: 2,
-        minimap: { enabled: settings.minimap },
+        minimap: {
+          enabled: settings.minimap,
+          scale: 3, // The biggest size, so the code in it can be read.
+          maxColumn: 60, // Shows the first 60 letters of a line, so it stays narrow.
+        },
         scrollBeyondLastLine: false,
       }}
     />
