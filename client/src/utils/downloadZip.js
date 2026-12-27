@@ -1,7 +1,10 @@
 /** Puts the files into one ZIP and saves it to the user's computer. */
 export async function downloadZip(zipName, files) {
   // Loaded only when someone clicks Download, so the page itself stays small.
-  const { default: JSZip } = await import('jszip');
+  // Loading fails if the website was updated while this tab was open.
+  const { default: JSZip } = await import('jszip').catch(() => {
+    throw new Error('CodeSync was updated. Refresh the page and try again.');
+  });
 
   const zip = new JSZip();
   for (const file of files) {

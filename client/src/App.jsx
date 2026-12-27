@@ -99,8 +99,8 @@ function App({ account, onLogOut }) {
   function handleUpdateSetting(key, value) {
     setEditorSettings((prev) => ({ ...prev, [key]: value }));
 
-    if (key === 'language' && activeFileId) {
-      fileList.changeFile({ id: activeFileId, language: value });
+    if (key === 'language' && activeFile) {
+      fileActions.changeLanguage(activeFile, value);
     }
   }
 

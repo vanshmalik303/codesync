@@ -20,7 +20,7 @@ function failure(error) {
 
 /**
  * Everything the user can do with files: create, rename, delete, import and download.
- * Each action saves to the server first, then updates the file list on screen.
+ * Most actions save to the server first, then update the file list on screen.
  * It also updates the list when other people change something.
  */
 export function useFileActions({ workspace, sessionId, fileList, onError }) {
@@ -130,6 +130,23 @@ export function useFileActions({ workspace, sessionId, fileList, onError }) {
     }
   }
 
+  // Shows the new language right away, and goes back if the server cannot save it.
+  async function changeLanguage(file, language) {
+    changeFile({ id: file.id, language });
+
+    try {
+      await workspaceApi.updateFile(
+        workspace.id,
+        file.id,
+        { language },
+        workspace.accessKey
+      );
+    } catch (err) {
+      changeFile({ id: file.id, language: file.language });
+      onError(err.message);
+    }
+  }
+
   async function deleteFile(fileId) {
     if (!workspace) return;
 
@@ -193,6 +210,7 @@ export function useFileActions({ workspace, sessionId, fileList, onError }) {
     createFile,
     createFolder,
     renameFile,
+    changeLanguage,
     deleteFile,
     deleteEmptyFolder,
     importFolder,
